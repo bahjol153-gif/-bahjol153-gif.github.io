@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<script src="static-api.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chala KZ 后台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, "Microsoft YaHei"; background: #f0f3f8; color: #1c2b41; }
+  header { background: #17408b; color: #fff; padding: 14px 20px; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: space-between; }
+  header span { font-weight: 400; font-size: 12px; opacity: .8; margin-left: 10px; }
+  header .logout { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 400; cursor: pointer; }
+  header .logout:hover { background: rgba(255,255,255,.28); }
+  .wrap { max-width: 1100px; margin: 16px auto; padding: 0 12px; }
+  .login { background: #fff; border-radius: 12px; padding: 20px; margin-top: 30px; text-align: center; }
+  .login input { padding: 8px 12px; border: 1px solid #c8d3e4; border-radius: 8px; width: 260px; }
+  .login button { margin-left: 8px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { background: #fff; border: 1px solid #c8d3e4; border-radius: 20px; padding: 7px 16px; cursor: pointer; font-size: 14px; }
+  .tabs button.on { background: #17408b; color: #fff; border-color: #17408b; }
+  .gtab { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .gtab button { background: #fff; border: 1px solid #c8d3e4; border-radius: 20px; padding: 7px 16px; cursor: pointer; font-size: 14px; }
+  .gtab button.on { background: #17408b; color: #fff; border-color: #17408b; }
+  .funnel-row { margin: 10px 0; }
+  .funnel-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+  .funnel-bar-wrap { background:#eef2f7; border-radius:6px; height:26px; position:relative; overflow:hidden; }
+  .funnel-bar { height:100%; border-radius:6px; background:linear-gradient(90deg,#2e6bd6,#5aa0f0); display:flex; align-items:center; padding-left:8px; color:#fff; font-size:12px; font-weight:600; min-width:2px; transition:width .4s; }
+  .funnel-bar.supply { background:linear-gradient(90deg,#1f8a5b,#4fc48a); }
+  .funnel-meta { font-size:12px; color:#7a869a; margin-left:6px; }
+  .funnel-cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:800px){ .funnel-cols{ grid-template-columns:1fr; } }
+  .funnel-step-sep { border-top:1px dashed #d7dee8; margin:6px 0; }
+  .subtabs { display: flex; gap: 6px; border-bottom: 2px solid #dde4ee; margin-bottom: 12px; }
+  .subtabs button { border: none; background: transparent; padding: 8px 16px; font-size: 14px; color: var(--sub); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+  .subtabs button.on { color: #17408b; border-bottom-color: #17408b; font-weight: 700; }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px 0; font-size: 13px; color: #67788f; }
+  .pager button { border: 1px solid #c8d3e4; background: #fff; color: #17408b; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .pager button:disabled { opacity: .45; cursor: default; }
+  .pager button.on { background: #17408b; color: #fff; border-color: #17408b; }
+  .pager .pager-info { margin-left: 6px; }
+  /* 手机端：页码条吸顶，滚动到列表时始终可见 */
+  body.mobile-adapt .pager { position: sticky; top: 0; z-index: 20; background: #f0f3f8; margin: 0 -8px; padding: 8px; border-bottom: 1px solid #dde4ee; }
+  body.mobile-adapt .pager button { padding: 8px 12px; font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: #fff; border-radius: 12px; padding: 14px; }
+  .stat b { font-size: 24px; color: #17408b; display: block; }
+  .stat span { font-size: 12px; color: #67788f; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef2f8; }
+  th { background: #f7f9fc; color: #67788f; font-weight: 500; }
+  td audio { height: 30px; }
+  .admin-audio{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .admin-audio-play{border:1px solid #c8d3e4;background:#fff;color:#17408b;border-radius:8px;width:28px;height:26px;cursor:pointer;font-size:12px;line-height:1}
+  .admin-audio-time{font-variant-numeric:tabular-nums;color:#67788f;font-size:12px}
+  .admin-audio audio{display:none}
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; }
+  .tag.ok { background: #e2f4ea; color: #1a7f4e; }
+  .tag.hidden { background: #fdeaea; color: #c0392b; }
+  button.act { border: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; margin-right: 4px; font-size: 12px; }
+  .warn { background: #fdeaea; color: #c0392b; }
+  .blue { background: #e8f0fe; color: #17408b; }
+  select, input, textarea { padding: 6px 8px; border: 1px solid #c8d3e4; border-radius: 8px; font-size: 13px; }
+  .panel { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .panel h3 { margin-bottom: 10px; font-size: 15px; }
+  .row { margin-bottom: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea { width: 100%; min-height: 70px; }
+  .muted { color: #8a97ab; font-size: 12px; }
+  .switch { position: relative; display: inline-block; width: 42px; height: 22px; vertical-align: middle; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; inset: 0; background: #cbd3dc; border-radius: 22px; cursor: pointer; transition: .2s; }
+  .switch .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + .slider { background: #00B7EB; }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #17408b; color: #fff; padding: 8px 18px; border-radius: 20px; display: none; }
+  /* ---------- 手机版适配 ---------- */
+  body.mobile-adapt header { padding: 10px 12px; font-size: 15px; }
+  body.mobile-adapt header span { display: block; margin: 2px 0 0; font-size: 11px; }
+  body.mobile-adapt .wrap { margin: 10px auto; padding: 0 8px; }
+  body.mobile-adapt .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+  body.mobile-adapt .tabs::-webkit-scrollbar { display: none; }
+  body.mobile-adapt .tabs button { flex: 0 0 auto; padding: 7px 13px; font-size: 13px; }
+  body.mobile-adapt .cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  body.mobile-adapt .stat { padding: 11px; }
+  body.mobile-adapt .stat b { font-size: 20px; }
+  body.mobile-adapt .panel { padding: 12px; }
+  body.mobile-adapt .row { gap: 6px; }
+  body.mobile-adapt .row select, body.mobile-adapt .row input { max-width: 100%; }
+  body.mobile-adapt .switch { flex: 0 0 auto; }
+  body.mobile-adapt .muted { font-size: 11px; line-height: 1.5; }
+  /* 表格转卡片：每个 tr 一张卡，td 竖向堆叠并显示字段名 */
+  body.mobile-adapt table, body.mobile-adapt tbody, body.mobile-adapt tr, body.mobile-adapt td { display: block; width: 100%; }
+  body.mobile-adapt table { background: transparent; border-radius: 0; font-size: 13px; }
+  body.mobile-adapt thead, body.mobile-adapt tr:has(th) { display: none; }
+  body.mobile-adapt tr { background: #fff; border-radius: 10px; margin-bottom: 10px; padding: 6px 10px; box-shadow: 0 1px 4px rgba(20,40,80,.07); }
+  body.mobile-adapt td { border: none; border-bottom: 1px solid #f2f5f9; padding: 7px 2px; display: flex; align-items: flex-start; gap: 8px; min-height: 30px; word-break: break-word; }
+  body.mobile-adapt td:last-child { border-bottom: none; }
+  body.mobile-adapt td:before { content: attr(data-label); flex: 0 0 62px; color: #8a97ab; font-size: 12px; line-height: 1.6; }
+  body.mobile-adapt td.muted-only:before { content: none; }
+  body.mobile-adapt td audio { height: 32px; width: 100%; max-width: 220px; }
+  body.mobile-adapt button.act { padding: 8px 14px; font-size: 13px; margin: 2px 4px 2px 0; }
+  body.mobile-adapt td:last-child { display: flex; flex-wrap: wrap; }
+  body.mobile-adapt td:last-child:before { flex-basis: 100%; }
+  body.mobile-adapt input, body.mobile-adapt select, body.mobile-adapt textarea { font-size: 16px; }
+  @media (max-width: 760px) { body { -webkit-text-size-adjust: 100%; } }
+</style>
+</head>
+<body>
+<header><div>chala KZ 内容后台 <span>演示版 · 令牌鉴权</span></div><button id="logoutBtn" class="logout" onclick="logout()" style="display:none">退出登录</button></header>
+<div class="wrap">
+  <div id="loginBox" class="login">
+    <p style="margin-bottom:10px">输入后台令牌</p>
+    <input id="token" placeholder="后台令牌" onkeydown="if(event.key==='Enter')login()">
+    <button id="loginBtn" class="blue act" onclick="login()">进入</button>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="tabs">
+      <button class="on" data-t="overview" onclick="tab(this)">数据总览</button>
+      <button data-t="funnel" onclick="tab(this)">漏斗分析</button>
+      <button data-t="review" onclick="tab(this)">审核工作台</button>
+      <button data-t="events" onclick="tab(this)">埋点数据</button>
+      <button data-t="content" onclick="tab(this)">内容管控</button>
+      <button data-t="classify" onclick="tab(this)">词条归类</button>
+      <button data-t="notify" onclick="tab(this)">发系统通知</button>
+      <button data-t="appeals" onclick="tab(this)">申诉处理</button>
+      <button data-t="comments" onclick="tab(this)">评论管理</button>
+      <button data-t="invite" onclick="tab(this)">邀请码管理</button>
+      <button data-t="users" onclick="tab(this)">用户管理</button>
+      <button data-t="coinpolicy" onclick="tab(this)">金币策略</button>
+      <button data-t="treasury" onclick="tab(this)">金币库</button>
+      <button data-t="task" onclick="tab(this)">空帖分配</button>
+      <button data-t="feedback" onclick="tab(this)">用户反馈</button>
+      <button data-t="oplog" onclick="tab(this)" id="tabOplog" style="display:none">操作记录</button>
+      <button data-t="admins" onclick="tab(this)" id="tabAdmins" style="display:none">管理员管理</button>
+    </div>
+
+    <div id="v-overview"></div>
+
+    <div id="v-funnel" style="display:none">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">漏斗分析 <span class="muted">供给端 vs 消费端 · A/B 分组 · 投放渠道</span></h3>
+          <div class="row" style="gap:6px;align-items:center">
+            <span class="muted">时间</span>
+            <select id="funnelDays" onchange="loadFunnel()">
+              <option value="0">全部时间</option>
+              <option value="7">近 7 天</option>
+              <option value="30">近 30 天</option>
+            </select>
+            <span class="muted">渠道</span>
+            <select id="funnelChannel" onchange="loadFunnel()">
+              <option value="">全部渠道</option>
+              <option value="wx">微信 Bwx</option>
+              <option value="dy">抖音 Bdy</option>
+              <option value="xhs">小红书 Bxhs</option>
+            </select>
+            <button onclick="loadFunnel()">刷新</button>
+          </div>
+        </div>
+        <div id="funnelSummary" class="cards" style="margin-top:12px"></div>
+        <div class="gtab" id="funnelAudienceTabs" style="margin-top:12px">
+          <button class="on" data-a="all">全部身份</button>
+          <button data-a="registered">注册用户</button>
+          <button data-a="visitor">未注册访客</button>
+        </div>
+        <div class="gtab" id="funnelGroupTabs" style="margin-top:8px">
+          <button class="on" data-g="all">全部用户</button>
+          <button data-g="A">A 类用户</button>
+          <button data-g="B">B 类用户</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>供给端漏斗 <span class="muted">注册 → 建帖 → 录语音 / 补文字 → 贡献入库</span></h3>
+        <table id="tFunnelSupply"></table>
+      </div>
+      <div class="panel">
+        <h3>消费端漏斗 <span class="muted">访问 → 详情页 → 听语音 → 解锁 → 互动</span></h3>
+        <table id="tFunnelConsume"></table>
+      </div>
+      <div class="panel">
+        <h3>每日趋势 <span class="muted">访问 / 播放 / 录音 / 补文字 / 建帖 / 点赞</span></h3>
+        <table id="tFunnelTrend"></table>
+      </div>
+    </div>
+
+    <div id="v-review" style="display:none">
+      <div class="panel" style="margin-bottom:10px">
+        <div class="row">
+          <label class="switch"><input type="checkbox" id="reviewExemptSwitch" onchange="toggleReviewExempt()"><span class="slider"></span></label>
+          <b>新用户免审</b>
+          <span class="muted" id="reviewExemptHint">关闭：未发过内容的新用户先审后发 · 开启：所有用户（含新注册）先发后审</span>
+        </div>
+      </div>
+      <div class="subtabs" id="rStatusTabs" style="margin-bottom:12px">
+        <button class="on" data-status="pending" onclick="switchReviewStatus(this)">待审核</button>
+        <button data-status="approved" onclick="switchReviewStatus(this)">已通过</button>
+        <button data-status="rejected" onclick="switchReviewStatus(this)">已驳回</button>
+      </div>
+      <div class="row">
+        <select id="rTable" onchange="loadReview()">
+          <option value="">全部类型</option>
+          <option value="entries">词条</option>
+          <option value="dialogues">句子</option>
+          <option value="contributions">贡献（录音/文字）</option>
+          <option value="image_marks">图片标记</option>
+          <option value="reports">举报理由</option>
+          <option value="comments">评论</option>
+          <option value="comment_reports">评论举报</option>
+          <option value="users">昵称修改</option>
+        </select>
+        <button class="blue act" onclick="loadReview()">刷新待审队列</button>
+        <span class="muted">待审队列：通过后用户端可见（开启免审后新内容直接放行，进入后台复查）</span>
+      </div>
+      <div class="pager" id="reviewPagerTop"></div>
+      <table id="tReview"></table>
+      <div class="pager" id="reviewPagerBottom"></div>
+    </div>
+
+    <div id="v-events" style="display:none">
+      <div class="row">
+        <input id="eEvent" placeholder="事件名筛选（如 page_view）" style="width:220px">
+        <button class="blue act" onclick="loadEvents()">查询</button>
+        <span class="muted">埋点事件趋势与明细</span>
+      </div>
+      <div id="eSummary" class="panel"></div>
+      <table id="tEvents"></table>
+    </div>
+
+    <div id="v-content" style="display:none">
+      <div class="row">
+        <select id="cStatus" onchange="loadContent()">
+          <option value="">全部状态</option>
+          <option value="normal">正常</option>
+          <option value="hidden">已下架</option>
+        </select>
+        <span class="muted">下架后用户端立即不可见；可随时恢复</span>
+      </div>
+      <table id="tContent"></table>
+    </div>
+
+    <div id="v-classify" style="display:none">
+      <p class="muted" style="margin-bottom:8px">用户上传时不强制选场景，这里帮他们归类到正确场景。</p>
+      <table id="tClassify"></table>
+    </div>
+
+    <div id="v-notify" style="display:none">
+      <div class="panel">
+        <h3>发送系统通知</h3>
+        <div class="row">
+          <input id="nTo" placeholder="对方昵称；填 ALL = 全员广播" style="width:240px">
+          <input id="nTitle" placeholder="标题（可选）" style="width:200px">
+        </div>
+        <textarea id="nContent" placeholder="通知内容"></textarea>
+        <div class="row"><button class="blue act" onclick="sendNotify()">发送</button></div>
+      </div>
+    </div>
+
+    <div id="v-appeals" style="display:none">
+      <p class="muted" style="margin:0 0 8px">采纳申诉将自动解除该账号封禁，并恢复其被举报下架的内容。</p>
+      <table id="tAppeals"></table>
+    </div>
+
+    <div id="v-comments" style="display:none">
+      <div class="panel">
+        <h3>评论区管理（按详情页）</h3>
+        <div class="row">
+          <select id="cmTargetType">
+            <option value="">全部类型</option>
+            <option value="entry">词</option>
+            <option value="dialogue">句</option>
+          </select>
+          <input id="cmTargetId" placeholder="target_id（可空）" style="width:110px">
+          <select id="cmStatus">
+            <option value="">全部状态</option>
+            <option value="normal">正常</option>
+            <option value="pending">待审</option>
+            <option value="hidden">已隐藏</option>
+          </select>
+          <button class="blue act" onclick="loadAdminComments()">刷新</button>
+        </div>
+        <table id="tAdminComments"></table>
+      </div>
+      <div class="panel">
+        <h3>评论举报处理</h3>
+        <button class="blue act" onclick="loadCommentReports()">刷新举报</button>
+        <table id="tCommentReports"></table>
+      </div>
+    </div>
+
+    <div id="v-coinpolicy" style="display:none">
+      <div class="panel">
+        <h3>金币策略 <span class="muted" id="coinPolicyHint"></span></h3>
+        <div class="row"><button class="blue act" onclick="saveCoinPolicies()" id="coinSaveBtn">保存修改</button></div>
+        <table id="tCoinPolicies"></table>
+      </div>
+    </div>
+
+    <div id="v-treasury" style="display:none">
+      <div class="panel">
+        <h3>金币库 · 财政总览 <span class="muted" id="treasuryTime"></span></h3>
+        <div class="gtab" id="treasuryGroupTabs">
+          <button class="on" data-g="all">全部用户</button>
+          <button data-g="A">A 类用户</button>
+          <button data-g="B">B 类用户</button>
+        </div>
+        <div class="cards" id="treasuryCards"></div>
+        <div id="treasuryAlerts"></div>
+      </div>
+      <div class="panel">
+        <h3>收支构成 <span class="muted" id="treasuryReasonSub">按流水原因统计，净额=流入−流出</span></h3>
+        <table id="tTreasuryReason"></table>
+      </div>
+      <div class="panel">
+        <h3>每日趋势 <span class="muted">最近 30 天</span></h3>
+        <table id="tTreasuryTrend"></table>
+      </div>
+      <div class="panel">
+        <h3>持币分布 <span class="muted">监测贫富差距与集中度</span></h3>
+        <table id="tTreasuryHolders"></table>
+      </div>
+    </div>
+
+    <div id="v-task" style="display:none">
+      <div class="panel">
+        <h3>空帖处理者 <span class="muted">等级：1=日日处理，2=两天一批，3/4=更低频；0=按上传记录自动算</span></h3>
+        <div class="row">
+          <input id="taskUid" placeholder="用户 uid" style="width:180px">
+          <input id="taskLevel" type="number" placeholder="等级(0=自动)" value="0" style="width:110px">
+          <button class="blue act" onclick="taskAdd()">添加/修改</button>
+          <button class="act" onclick="loadTask()">刷新</button>
+        </div>
+        <table id="tTaskProcessors"></table>
+      </div>
+      <div class="panel">
+        <h3>分配状态 <span class="muted">48 小时未处理自动转移</span></h3>
+        <button class="act" onclick="loadTaskAssignments()">刷新分配</button>
+        <table id="tTaskAssignments"></table>
+      </div>
+    </div>
+
+    <div id="v-feedback" style="display:none">
+      <div class="panel">
+        <h3>用户反馈</h3>
+        <button class="blue act" onclick="loadFeedbacks()">刷新反馈</button>
+        <table id="tFeedback"></table>
+      </div>
+    </div>
+
+    <div id="v-invite" style="display:none">
+      <div class="panel">
+        <h3>生成邀请码</h3>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <select id="iKind">
+            <option value="normal">普通用户码</option>
+            <option value="monthly">月会员码（30 天）</option>
+            <option value="permanent">永久会员码</option>
+          </select>
+          <select id="iGroup" onchange="syncInviteChannel()">
+            <option value="B">B 类（学习者，默认）</option>
+            <option value="A">A 类（懂哈语，多看求助）</option>
+          </select>
+          <select id="iChannel" title="B 类投放渠道">
+            <option value="wx">微信 Bwx</option>
+            <option value="dy">抖音 Bdy</option>
+            <option value="xhs">小红书 Bxhs</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:#64748b">生成数量 <input id="iCount" type="number" value="10" min="1" max="100" style="width:72px"></label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:#64748b">每码可用次数 <input id="iUses" type="number" value="1" min="1" max="1000" style="width:72px"></label>
+          <button class="blue act" onclick="createInvites()">生成</button>
+        </div>
+        <div id="iNew" class="muted" style="margin-top:8px;word-break:break-all"></div>
+      </div>
+      <div id="iSummary" class="panel" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button class="blue act" onclick="loadInvites()">刷新列表</button></div>
+      <table id="tInvites"></table>
+      <div class="panel" style="margin-top:14px">
+        <h3>海外用户验证码（X / Y）</h3>
+        <div class="muted" style="margin-bottom:8px">X 类权限等同 A（能做任务），Y 类等同 B。用户输入生成的邀请码即可登录，无需手机号和短信验证码；每次重登都需重新输码。</div>
+        <div class="row">
+          <select id="xyKind">
+            <option value="X">X 类（海外 A，可做任务）</option>
+            <option value="Y">Y 类（海外 B）</option>
+          </select>
+          <input id="xyPhone" placeholder="绑定数字串（任意长度阿拉伯数字）" style="width:230px" inputmode="numeric">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:#64748b">生成数量 <input id="xyCount" type="number" value="1" min="1" max="100" style="width:64px"></label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:#64748b">可激活人数 <input id="xyUses" type="number" value="1" min="1" max="1000" style="width:64px"></label>
+          <button class="blue act" onclick="createXYCodes()">生成</button>
+        </div>
+        <div id="xyNew" class="muted" style="margin-top:8px;word-break:break-all"></div>
+        <div class="row" style="margin-top:8px"><button class="act" onclick="loadXYCodes()">查看已生成</button></div>
+        <table id="tXYCodes"></table>
+      </div>
+    </div>
+
+    <div id="v-users" style="display:none">
+      <div class="panel">
+        <h3>用户管理</h3>
+        <div class="row">
+          <input id="uSearch" placeholder="搜索 uid / 昵称" style="width:220px">
+          <button class="blue act" onclick="loadUsers()">搜索</button>
+          <button class="blue act" onclick="loadUsers()">刷新</button>
+        </div>
+        <table id="tUsers"></table>
+      </div>
+    </div>
+
+    <div id="v-userDetail" style="display:none">
+      <div class="panel">
+        <div class="row"><button onclick="backUsers()">‹ 返回用户列表</button><h3 id="udTitle" style="margin:0"></h3></div>
+        <div id="udMeta" class="muted" style="margin:8px 0"></div>
+        <div class="row" style="margin:10px 0">
+          <button class="warn act" onclick="muteUser()">封禁该用户</button>
+          <button class="blue act" id="udUnmuteBtn" style="display:none" onclick="unmuteUser()">解除封禁</button>
+          <span class="muted" style="font-size:.8rem">封禁后用户点按钮会自动弹申诉窗</span>
+        </div>
+        <h4>该用户的作品</h4>
+        <table id="tUserWorks"></table>
+        <h4>该用户发布的词条 / 句子</h4>
+        <table id="tUserPosts"></table>
+      </div>
+    </div>
+
+    <div id="v-oplog" style="display:none">
+      <h3>管理员操作记录</h3>
+      <div class="muted">所有管理员的操作均带标记：zhongji / talei / lanlan</div>
+      <div class="row" style="margin-top:10px"><button class="blue act" onclick="loadOpLog()">刷新记录</button></div>
+      <table id="tOpLog"></table>
+    </div>
+
+    <div id="v-admins" style="display:none">
+      <div class="panel">
+        <h3>管理员密钥管理 <span class="muted">仅最高管理员可操作；停用后对方令牌立即失效</span></h3>
+        <button class="blue act" onclick="loadAdmins()">刷新列表</button>
+        <table id="tAdmins"></table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let TOKEN = "";
+let WHO = "";
+let LOGGING_IN = false;
+const $ = (id) => document.getElementById(id);
+
+// ---------- 手机版适配：表格转卡片，自动给每个 td 补字段名 ----------
+function applyMobileAdapt() {
+  const mobile = window.innerWidth <= 760;
+  document.body.classList.toggle("mobile-adapt", mobile);
+  document.querySelectorAll("table").forEach((t) => {
+    const ths = [...t.querySelectorAll("thead th, tr th")];
+    const labels = ths.map((h) => h.textContent.trim());
+    t.querySelectorAll("tr").forEach((tr) => {
+      const tds = [...tr.children].filter((c) => c.tagName === "TD");
+      tds.forEach((td, i) => {
+        if (tds.length === 1 && td.classList.contains("muted")) td.classList.add("muted-only");
+        else if (labels[i]) td.setAttribute("data-label", labels[i]);
+      });
+    });
+  });
+}
+window.addEventListener("resize", applyMobileAdapt);
+applyMobileAdapt();
+new MutationObserver(() => applyMobileAdapt()).observe(document.getElementById("main"),
+  { childList: true, subtree: true, attributes: false });
+
+function toast(msg, ms) {
+  const t = $("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.display = "none", ms || 3000);
+}
+async function api(path, opts = {}) {
+  if (opts.method === "POST") {
+    const fd = new FormData();
+    Object.keys(opts.body || {}).forEach((k) => fd.append(k, opts.body[k]));
+    fd.append("token", TOKEN);
+    opts.body = fd;
+  } else {
+    path += (path.includes("?") ? "&" : "?") + "token=" + TOKEN;
+  }
+  const r = await fetch("/api" + path, opts);
+  if (!r.ok) {
+    let msg = "";
+    try { const d = await r.json(); msg = d.detail || ""; } catch (_) {}
+    const err = new Error(msg || ("请求失败 " + r.status));
+    err.status = r.status;
+    throw err;
+  }
+  return r.json();
+}
+async function login() {
+  if (LOGGING_IN) return;
+  LOGGING_IN = true;
+  const btn = document.getElementById("loginBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "验证中…"; }
+  const input = $("token");
+  const token = input.value.trim();
+  if (!token) { toast("请输入后台令牌"); LOGGING_IN = false; if(btn){btn.disabled=false;btn.textContent="进入";} return; }
+  const prevToken = TOKEN;
+  TOKEN = token;
+  try {
+    const info = await api("/admin/whoami");
+    WHO = info.who || "";
+    toast("欢迎，" + (info.label || WHO));
+  } catch (e) {
+    TOKEN = prevToken;
+    toast("登录失败：" + (e.message || "未知错误") + (e.status ? "（" + e.status + "）" : ""), 5000);
+    if (btn) { btn.disabled = false; btn.textContent = "进入"; }
+    LOGGING_IN = false;
+    return;
+  }
+  // 仅超管显示操作记录、管理员管理 tab
+  if (WHO === "zhongji") {
+    const op = $("tabOplog");
+    if (op) op.style.display = "";
+    const ad = $("tabAdmins");
+    if (ad) ad.style.display = "";
+  }
+  $("loginBox").style.display = "none";
+  $("main").style.display = "block";
+  $("logoutBtn").style.display = "";
+  if (btn) { btn.disabled = false; btn.textContent = "进入"; }
+  tab(document.querySelector(".tabs button.on"));
+  LOGGING_IN = false;
+}
+function logout() {
+  TOKEN = "";
+  WHO = "";
+  LOGGING_IN = false;
+  $("token").value = "";
+  const lb = $("loginBtn");
+  if (lb) { lb.disabled = false; lb.textContent = "进入"; }
+  $("main").style.display = "none";
+  $("loginBox").style.display = "block";
+  $("logoutBtn").style.display = "none";
+  const iv = document.querySelector('.tabs button[data-t="invite"]');
+  if (iv) iv.style.display = "";
+  const op = $("tabOplog");
+  if (op) op.style.display = "none";
+  const ad = $("tabAdmins");
+  if (ad) ad.style.display = "none";
+  document.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("on", i === 0));
+  toast("已退出登录");
+}
+function tab(btn) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  ["overview", "funnel", "review", "events", "content", "classify", "notify", "appeals", "comments", "invite", "users", "userDetail", "coinpolicy", "treasury", "task", "feedback", "oplog", "admins"].forEach(v => {
+    $("v-" + v).style.display = v === btn.dataset.t ? "" : "none";
+  });
+  if (btn.dataset.t === "overview") loadOverview();
+  if (btn.dataset.t === "funnel") loadFunnel();
+  if (btn.dataset.t === "review") { loadReviewExempt(); loadReview(); }
+  if (btn.dataset.t === "events") loadEvents();
+  if (btn.dataset.t === "content") loadContent();
+  if (btn.dataset.t === "classify") loadClassify();
+  if (btn.dataset.t === "appeals") loadAppeals();
+  if (btn.dataset.t === "comments") { loadAdminComments(); loadCommentReports(); }
+  if (btn.dataset.t === "invite") { loadInvites(); loadXYCodes(); }
+  if (btn.dataset.t === "users") loadUsers();
+  if (btn.dataset.t === "coinpolicy") loadCoinPolicies();
+  if (btn.dataset.t === "treasury") loadTreasury();
+  if (btn.dataset.t === "task") { loadTask(); loadTaskAssignments(); }
+  if (btn.dataset.t === "feedback") loadFeedbacks();
+  if (btn.dataset.t === "oplog") loadOpLog();
+  if (btn.dataset.t === "admins") loadAdmins();
+}
+
+async function loadAdmins() {
+  try {
+    const d = await api("/admin/tokens");
+    $("tAdmins").innerHTML = '<tr><th>标记</th><th>管理员密钥</th><th>状态</th><th>最后操作</th><th>操作</th></tr>' +
+      (d.rows || []).map(r => `<tr>
+        <td>${escapeHtml(r.who)}</td>
+        <td><code>${escapeHtml(r.token)}</code></td>
+        <td>${r.isSuper ? '<span class="tag ok">超管 · 不可停用</span>'
+            : (r.enabled ? '<span class="tag ok">启用</span>' : '<span class="tag hidden">已停用</span>')}</td>
+        <td class="muted">${escapeHtml(r.updatedBy || "—")} ${escapeHtml(r.updatedAt || "")}</td>
+        <td>${r.isSuper ? "—" : `<button class="${r.enabled ? "warn" : "blue"} act" onclick="setAdminToken('${r.token}',${r.enabled ? 0 : 1})">${r.enabled ? "停用" : "启用"}</button>`}</td>
+      </tr>`).join("");
+  } catch (e) { toast("加载管理员失败：" + (e.message || ""), 5000); }
+}
+async function setAdminToken(target, enabled) {
+  if (!confirm((enabled ? "启用" : "停用") + "管理员密钥 " + target + "？")) return;
+  try {
+    await api("/admin/tokens/set", { method: "POST", body: { target, enabled } });
+    toast(enabled ? "已启用" : "已停用，对方令牌立即失效");
+    loadAdmins();
+  } catch (e) { toast("操作失败：" + (e.message || ""), 5000); }
+}
+
+async function loadOpLog() {
+  try {
+    const rows = await api("/admin/table/admin_actions?limit=300");
+    const box = $("tOpLog");
+    if (!rows.length) { box.innerHTML = '<tr><td class="muted">暂无操作记录</td></tr>'; return; }
+    box.innerHTML = '<tr><th>时间</th><th>操作者</th><th>动作</th><th>表</th><th>ID</th><th>结果</th><th>原因/详情</th></tr>' +
+      rows.map(r => `<tr><td>${r.created_at||""}</td><td><b>${r.operator||"—"}</b></td><td>${r.action||""}</td><td>${r.target_table||""}</td><td>${r.target_id||""}</td><td>${r.decision||""}</td><td>${r.reason||""}</td></tr>`).join("");
+  } catch (e) { toast("操作记录加载失败：" + (e.message||""), 5000); }
+}
+
+let _treasuryData = null, _treasuryGroup = "all";
+function renderTreasury() {
+  if (!_treasuryData) return;
+  const d = _treasuryData[_treasuryGroup] || _treasuryData.all || {};
+  const fmt = (n) => Number(n || 0).toLocaleString();
+  const gname = _treasuryGroup === "A" ? "A 类用户" : _treasuryGroup === "B" ? "B 类用户" : "全部用户";
+  $("treasuryTime").textContent = gname + " · 截至 " + new Date().toLocaleString("zh-CN");
+  $("treasuryReasonSub").textContent = gname + " · 按流水原因统计，净额=流入−流出";
+  $("treasuryCards").innerHTML = [
+    ["累计发行", fmt(d.issued), "流入−流出"],
+    ["累计流入", "+" + fmt(d.inflow), "历次奖励发放"],
+    ["累计流出", "−" + fmt(d.outflow), "解锁/回收"],
+    ["用户持币", fmt(d.held), "金币库存"],
+    ["账实差额", fmt(d.drift), d.drift === 0 ? "账实相符" : "需核查"],
+  ].map(([k, v, s]) => `<div class="stat"><b>${v}</b><span>${k} · ${s}</span></div>`).join("");
+  $("treasuryAlerts").innerHTML = (d.alerts || []).length
+    ? d.alerts.map(a => `<div class="row" style="padding:8px 10px;margin:6px 0;border-radius:8px;background:${a.level === "danger" ? "#fdeaea" : a.level === "warn" ? "#fff4e0" : "#eef4ff"};color:${a.level === "danger" ? "#c0392b" : a.level === "warn" ? "#9a6b00" : "#17408b"}">${a.level === "danger" ? "⛔" : a.level === "warn" ? "⚠" : "ℹ"} ${a.msg}</div>`).join("")
+    : '<div class="muted">经济指标正常</div>';
+  $("tTreasuryReason").innerHTML = "<tr><th>来源</th><th>笔数</th><th>流入</th><th>流出</th><th>净额</th></tr>" +
+    (d.byReason || []).map(r => `<tr><td>${escapeHtml(r.label || r.reason)}</td><td>${r.n}</td><td>+${fmt(r.inflow)}</td><td>${r.outflow ? "−" + fmt(r.outflow) : "—"}</td><td><b>${r.net > 0 ? "+" : ""}${fmt(r.net)}</b></td></tr>`).join("");
+  $("tTreasuryTrend").innerHTML = "<tr><th>日期</th><th>流入</th><th>流出</th><th>净额</th><th>笔数</th></tr>" +
+    ((d.trend || []).length ? d.trend.map(r => `<tr><td>${r.d || "—"}</td><td>+${fmt(r.inflow)}</td><td>${r.outflow ? "−" + fmt(r.outflow) : "—"}</td><td>${r.net > 0 ? "+" : ""}${fmt(r.net)}</td><td>${r.n}</td></tr>`).join("") : '<tr><td class="muted" colspan="5">暂无流水</td></tr>');
+  const h = d.holders || {};
+  $("tTreasuryHolders").innerHTML = "<tr><th>指标</th><th>数值</th><th>说明</th></tr>" +
+    [
+      ["持币用户", fmt(h.count), gname + " 用户总数"],
+      ["零余额用户", fmt(h.zero), "金币为 0 的用户"],
+      ["人均持币", h.count ? (h.total / h.count).toFixed(1) : "0", "总金币 / 用户数"],
+      ["最高持币", fmt(h.max), "单一用户最大余额"],
+      ["持币中位数", fmt(h.median), "一半用户在此值以下"],
+      ["前10名占比", ((h.top10Share || 0) * 100).toFixed(1) + "%", "≥50% 提示财富集中"],
+      ["基尼系数", h.gini != null ? h.gini.toFixed(3) : "—", "≥0.7 提示贫富差距过大"],
+    ].map(([k, v, s]) => `<tr><td>${k}</td><td><b>${v}</b></td><td class="muted">${s}</td></tr>`).join("");
+}
+async function loadTreasury() {
+  try {
+    _treasuryData = await api("/admin/coin-treasury");
+    document.querySelectorAll("#treasuryGroupTabs button").forEach(b => {
+      b.onclick = () => {
+        _treasuryGroup = b.dataset.g || "all";
+        document.querySelectorAll("#treasuryGroupTabs button").forEach(x => x.classList.toggle("on", x === b));
+        renderTreasury();
+      };
+    });
+    renderTreasury();
+  } catch (e) { toast("金币库加载失败：" + (e.message || ""), 5000); }
+}
+
+let _funnelData = null, _funnelGroup = "all", _funnelAudience = "all";
+function renderFunnel() {
+  if (!_funnelData) return;
+  const g = _funnelGroup;
+  const fmt = (n) => Number(n || 0).toLocaleString();
+  const s = _funnelData.summary || {};
+  const audName = ({all: "全部身份", registered: "注册用户", visitor: "未注册访客"}[_funnelAudience] || "全部身份")
+    + (s.channel ? " · " + ({wx: "微信", dy: "抖音", xhs: "小红书"}[s.channel] || s.channel) : "");
+  $("funnelSummary").innerHTML = [
+    ["供给贡献者", fmt(s.supplyContributors), audName + " · 有已采纳贡献"],
+    ["消费听众", fmt(s.consumeListeners), audName + " · 播放语音 UV"],
+    ["解锁后播放", fmt(s.unlockedListeners), "同一条解锁且播放的人"],
+    ["身份人数", fmt(s.totalUsers), audName],
+    ["埋点事件", fmt(s.totalEvents), "累计事件数"],
+  ].map(([k, v, sub]) => `<div class="stat"><b>${v}</b><span>${k} · ${sub}</span></div>`).join("");
+  const renderSteps = (steps, cls) => {
+    if (!steps || !steps.length) return '<tr><td class="muted" colspan="4">暂无数据</td></tr>';
+    const maxUv = Math.max(...steps.map(x => (x.groups[g] || {}).uv || 0), 1);
+    return steps.map((x, i) => {
+      const v = x.groups[g] || {pv:0, uv:0};
+      const w = Math.max(2, (v.uv / maxUv * 100));
+      const r1 = x.fromFirst != null ? x.fromFirst : 0;
+      const r2 = x.fromPrev != null ? x.fromPrev : 0;
+      return `<tr>
+        <td style="white-space:nowrap"><b>${i + 1}. ${escapeHtml(x.label)}</b></td>
+        <td style="min-width:220px">
+          <div class="funnel-bar-wrap"><div class="funnel-bar ${cls}" style="width:${w}%">${fmt(v.uv)} 人</div></div>
+          <div class="funnel-meta">PV ${fmt(v.pv)} · UV ${fmt(v.uv)}</div>
+        </td>
+        <td style="white-space:nowrap">${i === 0 ? "100%" : r1 + "%"}</td>
+        <td style="white-space:nowrap">${i === 0 ? "—" : r2 + "%"}</td>
+      </tr>`;
+    }).join("");
+  };
+  const head = "<tr><th>步骤</th><th>规模（UV 条形）</th><th>占首步</th><th>环比上步</th></tr>";
+  $("tFunnelSupply").innerHTML = head + renderSteps(_funnelData.supply, "supply");
+  $("tFunnelConsume").innerHTML = head + renderSteps(_funnelData.consume, "");
+  const tr = _funnelData.trend || [];
+  $("tFunnelTrend").innerHTML = "<tr><th>日期</th><th>访问</th><th>播放</th><th>录音</th><th>补文字</th><th>建帖</th><th>点赞</th></tr>" +
+    (tr.length ? tr.map(r => `<tr><td>${r.day}</td><td>${r.view}</td><td>${r.play}</td><td>${r.audio}</td><td>${r.text}</td><td>${r.create}</td><td>${r.vote}</td></tr>`).join("")
+      : '<tr><td class="muted" colspan="7">暂无数据</td></tr>');
+}
+async function loadFunnel() {
+  try {
+    const days = ($("funnelDays") || {}).value || "0";
+    const channel = ($("funnelChannel") || {}).value || "";
+    _funnelData = await api("/admin/funnel?days=" + encodeURIComponent(days) +
+      "&audience=" + encodeURIComponent(_funnelAudience) +
+      "&channel=" + encodeURIComponent(channel));
+    const isVisitor = _funnelAudience === "visitor";
+    document.querySelectorAll("#funnelGroupTabs button").forEach(b => {
+      b.style.display = (isVisitor && b.dataset.g !== "all") ? "none" : "";
+      b.classList.toggle("on", b.dataset.g === _funnelGroup);
+      b.onclick = () => {
+        _funnelGroup = b.dataset.g || "all";
+        document.querySelectorAll("#funnelGroupTabs button").forEach(x => x.classList.toggle("on", x === b));
+        renderFunnel();
+      };
+    });
+    document.querySelectorAll("#funnelAudienceTabs button").forEach(b => {
+      b.classList.toggle("on", b.dataset.a === _funnelAudience);
+      b.onclick = () => {
+        _funnelAudience = b.dataset.a || "all";
+        _funnelGroup = "all";
+        loadFunnel();
+      };
+    });
+    renderFunnel();
+  } catch (e) { toast("漏斗分析加载失败：" + (e.message || ""), 5000); }
+}
+
+async function loadCoinPolicies() {
+  try {
+    const d = await api("/admin/coin-policies");
+    const editable = !!d.canEdit;
+    $("coinPolicyHint").textContent = editable ? "（最高管理员可修改，修改即全端生效）" : "（只读，仅最高管理员可修改）";
+    $("coinSaveBtn").style.display = editable ? "" : "none";
+    $("tCoinPolicies").innerHTML = "<tr><th>策略键</th><th>说明</th><th>数值</th><th>最后修改</th></tr>" +
+      d.policies.map(p => `<tr><td>${p.key}</td><td>${escapeHtml(p.label || "")}</td>
+        <td><input type="number" id="cp_${p.key}" value="${p.value}" ${editable ? "" : "readonly"} style="width:90px"></td>
+        <td>${p.updated_by || ""} ${p.created_at || p.updated_at || ""}</td></tr>`).join("");
+  } catch (e) { toast("金币策略加载失败：" + (e.message || ""), 5000); }
+}
+async function saveCoinPolicies() {
+  const rows = [...document.querySelectorAll("#tCoinPolicies input[id^=cp_]")];
+  const values = {};
+  rows.forEach(i => { values[i.id.slice(3)] = i.value; });
+  try {
+    await api("/admin/coin-policies", { method: "POST", body: { values: JSON.stringify(values) } });
+    toast("金币策略已保存");
+    loadCoinPolicies();
+  } catch (e) { toast("保存失败：" + (e.message || ""), 5000); }
+}
+
+// ---------- 空帖分配 ----------
+async function loadTask() {
+  try {
+    const rows = await api("/admin/task/processors");
+    $("tTaskProcessors").innerHTML = "<tr><th>uid</th><th>昵称</th><th>地区</th><th>启用</th><th>等级</th><th>实际等级</th><th>来源</th><th>近7天上传天数</th><th>在手未处理</th><th>操作</th></tr>" +
+      rows.map(r => `<tr>
+        <td>${escapeHtml(String(r.uid||""))}</td>
+        <td>${escapeHtml(String(r.nickname||"—"))}</td>
+        <td>${escapeHtml(String(r.region||"—"))}</td>
+        <td>${r.enabled ? "是" : "否"}</td>
+        <td>${r.level || "自动"}</td>
+        <td><b>${r.effective_level}</b></td>
+        <td>${escapeHtml(r.source||"")}</td>
+        <td>${r.active_days||0}</td>
+        <td>${r.pending||0}</td>
+        <td><button class="blue act" onclick="taskToggle('${escapeHtml(r.uid)}',${r.enabled?0:1})">${r.enabled?"停用":"启用"}</button>
+            <button class="act" onclick="taskLevel('${escapeHtml(r.uid)}')">改等级</button></td>
+      </tr>`).join("");
+  } catch (e) { toast("加载处理者失败：" + (e.message||""), 5000); }
+}
+
+async function taskAdd() {
+  const uid = $("taskUid").value.trim();
+  const level = parseInt($("taskLevel").value || "0", 10) || 0;
+  if (!uid) { toast("请填 uid"); return; }
+  try {
+    await api("/admin/task/processor/set", { method: "POST", body: { uid, enabled: 1, level } });
+    toast("已添加/修改处理者 " + uid);
+    $("taskUid").value = "";
+    loadTask();
+  } catch (e) { toast("失败：" + (e.message||""), 5000); }
+}
+
+async function taskToggle(uid, enabled) {
+  try {
+    const cur = (await api("/admin/task/processors")).find(x => x.uid === uid);
+    await api("/admin/task/processor/set", { method: "POST", body: { uid, enabled, level: cur ? (cur.level||0) : 0 } });
+    toast("已" + (enabled ? "启用" : "停用"));
+    loadTask();
+  } catch (e) { toast("失败：" + (e.message||""), 5000); }
+}
+
+async function taskLevel(uid) {
+  const cur = (await api("/admin/task/processors")).find(x => x.uid === uid);
+  const v = prompt("设置等级（0=自动，1=日日处理，2=两天一批，3/4=更低频）：", cur ? (cur.level||0) : 0);
+  if (v === null) return;
+  try {
+    await api("/admin/task/processor/set", { method: "POST", body: { uid, enabled: cur ? cur.enabled : 1, level: parseInt(v,10)||0 } });
+    toast("等级已更新");
+    loadTask();
+  } catch (e) { toast("失败：" + (e.message||""), 5000); }
+}
+
+async function loadTaskAssignments() {
+  try {
+    const rows = await api("/admin/task/assignments?limit=300");
+    $("tTaskAssignments").innerHTML = "<tr><th>ID</th><th>类型</th><th>帖子ID</th><th>处理者</th><th>分配时间</th><th>处理时间</th><th>已转移</th><th>轮次</th></tr>" +
+      rows.map(r => `<tr>
+        <td>${r.id}</td><td>${escapeHtml(r.target_type||"")}</td><td>${r.target_id}</td>
+        <td>${escapeHtml(r.nickname||r.uid||"")}</td><td>${escapeHtml(r.assigned_at||"")}</td>
+        <td>${escapeHtml(r.handled_at||"—")}</td><td>${r.expired?"是":"否"}</td><td>${r.round||1}</td>
+      </tr>`).join("");
+  } catch (e) { toast("加载分配失败：" + (e.message||""), 5000); }
+}
+
+async function loadOverview() {
+  const d = await api("/admin/overview");
+  const items = [
+    ["用户", d.users], ["词条", d.entries], ["对话", d.dialogues], ["贡献", d.contributions],
+    ["待审核", d.pending_total], ["已下架", d.hidden], ["已驳回", d.rejected],
+    ["埋点事件", d.events], ["点赞", d.likes], ["举报", d.reports],
+    ["待处理申诉", d.appeals_pending], ["未归类词条", d.uncategorized]
+  ];
+  $("v-overview").innerHTML = '<div class="cards">' + items.map(([k, v]) =>
+    `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("") + "</div>";
+}
+
+async function loadReviewExempt() {
+  try {
+    const d = await api("/admin/review-exempt");
+    $("reviewExemptSwitch").checked = !!d.on;
+    $("reviewExemptHint").textContent = (d.on ? "已开启：所有用户（含新注册）先发后审" : "关闭：未发过内容的新用户先审后发")
+      + " · 当前待审 " + (d.pending || 0) + " 条";
+  } catch (e) { toast("读取免审开关失败：" + (e.message || ""), 5000); }
+}
+async function toggleReviewExempt() {
+  const on = $("reviewExemptSwitch").checked;
+  if (on && !confirm("开启后所有用户先发后审，并立即放行当前全部待审内容。确认开启？")) {
+    $("reviewExemptSwitch").checked = false; return;
+  }
+  try {
+    const d = await api("/admin/review-exempt", { method: "POST", body: { on: on ? 1 : 0 } });
+    toast(on ? "已开启免审，放行 " + (d.released || 0) + " 条待审内容" : "已关闭免审，恢复先审后发");
+    loadReviewExempt();
+    loadReview();
+  } catch (e) { toast("切换失败：" + (e.message || ""), 5000); loadReviewExempt(); }
+}
+
+function switchReviewStatus(btn) {
+  document.querySelectorAll("#rStatusTabs button").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  loadReview(1);
+}
+let reviewPage = 1;
+function reviewPagerHTML(d) {
+  const { page, pages, total } = d;
+  const nums = [];
+  const from = Math.max(1, page - 2), to = Math.min(pages, page + 2);
+  if (from > 1) { nums.push(1); if (from > 2) nums.push("…"); }
+  for (let i = from; i <= to; i++) nums.push(i);
+  if (to < pages) { if (to < pages - 1) nums.push("…"); nums.push(pages); }
+  return `<button ${page <= 1 ? "disabled" : ""} onclick="loadReview(${page - 1})">上一页</button>`
+    + nums.map(n => n === "…" ? `<span>…</span>` : `<button class="${n === page ? "on" : ""}" onclick="loadReview(${n})">${n}</button>`).join("")
+    + `<button ${page >= pages ? "disabled" : ""} onclick="loadReview(${page + 1})">下一页</button>`
+    + `<span class="pager-info">共 ${total} 条 · 第 ${page}/${pages} 页</span>`;
+}
+async function loadReview(page) {
+  if (page) reviewPage = page;
+  const table = $("rTable").value;
+  const statusBtn = document.querySelector("#rStatusTabs button.on");
+  const status = statusBtn ? statusBtn.dataset.status : "pending";
+  const qs = new URLSearchParams();
+  if (table) qs.set("table", table);
+  qs.set("status", status);
+  qs.set("page", String(reviewPage));
+  const d = await api("/admin/pending?" + qs.toString());
+  reviewPage = d.page || 1;
+  const rows = d.rows || [];
+  const emptyText = { pending: "暂无待审内容", approved: "暂无已通过内容", rejected: "暂无已驳回内容" }[status] || "暂无内容";
+  if (!rows.length) {
+    $("tReview").innerHTML = `<tr><td class="muted" colspan="7">${emptyText}</td></tr>`;
+    $("reviewPagerTop").innerHTML = ""; $("reviewPagerBottom").innerHTML = "";
+    return;
+  }
+  const tname = { entries: "词条", dialogues: "句子", contributions: "贡献", image_marks: "图片标记", reports: "举报理由", users: "昵称" };
+  const statusTag = status === "approved" ? '<span class="tag ok">已通过</span>' : status === "rejected" ? '<span class="tag hidden">已驳回</span>' : "";
+  $("tReview").innerHTML = "<tr><th>ID</th><th>类型</th><th>内容</th><th>作者</th><th>媒体</th><th>提交时间</th><th>操作</th></tr>" +
+    rows.map(r => {
+      const key = r._table === "users" ? `'${r._uid}'` : r.id;
+      return `<tr>
+      <td>${r._table === "users" ? escapeHtml(String(r._uid).slice(0,12)) : r.id}</td>
+      <td>${tname[r._table] || r._table}</td>
+      <td>${escapeHtml(String(r._summary || "").slice(0, 40))} ${statusTag}</td>
+      <td>${escapeHtml(r._author || "-")}</td>
+      <td>${r._media ? adminAudioHTML(r._media, r.duration) : "无"}</td>
+      <td>${r.created_at || "-"}</td>
+      <td>${status === "pending"
+        ? `<button class="blue act" onclick="review('${r._table}',${key},1)">通过</button>
+           <button class="warn act" onclick="review('${r._table}',${key},0)">驳回</button>`
+        : '<span class="muted">—</span>'}</td>
+    </tr>`; }).join("");
+  bindAdminAudio($("tReview"));
+  const pager = reviewPagerHTML(d);
+  $("reviewPagerTop").innerHTML = pager;
+  $("reviewPagerBottom").innerHTML = pager;
+}
+function fmtSec(s) {
+  const n = Math.max(0, Math.round(Number(s) || 0));
+  return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+}
+function adminAudioHTML(ref, sec) {
+  if (!ref) return "无";
+  const src = "/api/admin/audio?fname=" + encodeURIComponent(ref) + "&token=" + encodeURIComponent(TOKEN);
+  return `<span class="admin-audio"><button type="button" class="admin-audio-play">▶</button>`
+    + `<span class="admin-audio-time">${fmtSec(sec)}</span>`
+    + `<audio preload="none" src="${src}"></audio></span>`;
+}
+function bindAdminAudio(root) {
+  (root || document).querySelectorAll(".admin-audio").forEach((wrap) => {
+    if (wrap._bound) return;
+    wrap._bound = true;
+    const btn = wrap.querySelector(".admin-audio-play");
+    const a = wrap.querySelector("audio");
+    btn.onclick = () => {
+      if (a.paused) { a.play(); btn.textContent = "⏸"; }
+      else { a.pause(); btn.textContent = "▶"; }
+    };
+    a.onended = a.onpause = () => { btn.textContent = "▶"; };
+  });
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+async function review(table, id, approve) {
+  let reason = "";
+  if (!approve) { reason = prompt("驳回理由（可选）：") || ""; }
+  const body = { decision: approve ? "approve" : "reject", reason };
+  if (table === "users") {
+    body.uid = id;
+    await api("/admin/review-profile", { method: "POST", body });
+  } else {
+    body.table = table; body.id = id;
+    await api("/admin/review", { method: "POST", body });
+  }
+  toast(approve ? "已通过并生效" : "已驳回");
+  loadReview();
+  loadOverview();
+}
+
+async function loadEvents() {
+  const ev = $("eEvent").value.trim();
+  const d = await api("/admin/events" + (ev ? "?event=" + encodeURIComponent(ev) : ""));
+  $("eSummary").innerHTML = "<h3>事件分布</h3>" +
+    (d.summary.length ? d.summary.map(s => `<span class="tag blue">${s.event} · ${s.cnt}</span> `).join("") : "暂无数据");
+  $("tEvents").innerHTML = "<tr><th>ID</th><th>事件</th><th>用户</th><th>页面</th><th>目标</th><th>附加</th><th>时间</th></tr>" +
+    d.rows.map(r => `<tr>
+      <td>${r.id}</td><td>${r.event}</td><td>${escapeHtml(r.nickname || r.uid || "-")}</td>
+      <td>${r.page || "-"}</td><td>${r.target_type || ""}${r.target_id ? ":" + r.target_id : ""}</td>
+      <td>${escapeHtml(r.extra || "-").slice(0, 30)}</td><td>${r.created_at}</td>
+    </tr>`).join("");
+}
+
+async function loadContent() {
+  const status = $("cStatus").value;
+  const rows = await api("/admin/contributions" + (status ? "?status=" + status : ""));
+  $("tContent").innerHTML = "<tr><th>ID</th><th>类型</th><th>所属</th><th>录音</th><th>文字</th><th>昵称/地区</th><th>赞/举报</th><th>状态</th><th>操作</th></tr>" +
+    rows.map(r => `<tr>
+      <td>${r.id}</td>
+      <td>${{ entry: "词条录音", dialogue_line: "对话录音", dialogue_version: "整版录音" }[r.target_type] || r.target_type}</td>
+      <td>${(r.zh_ref || "").slice(0, 18)}</td>
+      <td>${r.audio_url ? adminAudioHTML(r.audio_url, r.duration) : "无"}</td>
+      <td>${r.kk_text || "-"}</td>
+      <td>${r.nickname} / ${r.region}</td>
+      <td>${r.likes} / ${r.reports}</td>
+      <td><span class="tag ${r.status}">${r.status === "normal" ? "正常" : "已下架"}</span></td>
+      <td>${r.status === "normal"
+        ? `<button class="warn act" onclick="setStatus(${r.id},'hidden')">下架</button>`
+        : `<button class="blue act" onclick="setStatus(${r.id},'normal')">恢复</button>`}</td>
+    </tr>`).join("");
+  bindAdminAudio($("tContent"));
+}
+async function setStatus(id, status) {
+  await api(`/admin/contributions/${id}/status`, { method: "POST", body: { status } });
+  toast(status === "hidden" ? "已下架" : "已恢复");
+  loadContent();
+}
+
+async function loadClassify() {
+  const [rows, scenes] = await Promise.all([api("/admin/entries"), api("/admin/scenes")]);
+  const opts = scenes.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  $("tClassify").innerHTML = "<tr><th>ID</th><th>中文</th><th>当前场景</th><th>录音数</th><th>改场景</th></tr>" +
+    rows.map(r => `<tr>
+      <td>${r.id}</td><td>${r.zh_text}</td>
+      <td>${r.scene_name || '<span class="tag hidden">未分类</span>'}</td>
+      <td>${r.contrib_count}</td>
+      <td><select onchange="setScene(${r.id}, this.value)"><option value="">改为…</option>${opts}</select></td>
+    </tr>`).join("");
+}
+async function setScene(id, sceneId) {
+  if (!sceneId) return;
+  await api(`/admin/entries/${id}/scene`, { method: "POST", body: { scene_id: sceneId } });
+  toast("已归类");
+  loadClassify();
+}
+
+async function sendNotify() {
+  const to = $("nTo").value.trim();
+  if (!to) return toast("请填接收人昵称或 ALL");
+  await api("/admin/notify", {
+    method: "POST",
+    body: { to_nickname: to, title: $("nTitle").value, content: $("nContent").value }
+  });
+  toast("已发送");
+  $("nContent").value = "";
+}
+
+async function loadAppeals() {
+  const rows = await api("/admin/appeals");
+  $("tAppeals").innerHTML = "<tr><th>ID</th><th>申诉人</th><th>UID</th><th>理由</th><th>关联作品</th><th>账号状态</th><th>状态</th><th>操作</th></tr>" +
+    rows.map(r => {
+      const mute = r.muted
+        ? `<span style="color:#c62828">已封禁：${escapeHtml(r.mute_reason || "原因未记录")}</span>`
+        : "正常";
+      const link = r.contribution_id && r.contribution_id > 0
+        ? `#${r.contribution_id}（${r.owner || "-"}，${r.contrib_status === "normal" ? "展示中" : "下架中"}）`
+        : "账号级申诉（全部被举报内容）";
+      return `<tr>
+        <td>${r.id}</td><td>${escapeHtml(r.from_nickname || "-")}</td>
+        <td style="word-break:break-all;font-size:.78rem">${escapeHtml(r.from_uid || "-")}</td>
+        <td>${escapeHtml(r.reason || "-")}</td><td>${escapeHtml(link)}</td>
+        <td>${mute}</td>
+        <td>${{ pending: "待处理", accepted: "已采纳", rejected: "已驳回" }[r.status]}</td>
+        <td>${r.status === "pending"
+          ? `<button class="blue act" onclick="resolve(${r.id},1)">采纳·恢复</button>
+             <button class="warn act" onclick="resolve(${r.id},0)">驳回</button>`
+          : `<button class="blue act" onclick="resolve(${r.id},1)">再次采纳·恢复</button>`}</td>
+      </tr>`;
+    }).join("");
+}
+async function resolve(id, accept) {
+  const d = await api(`/admin/appeals/${id}/resolve`, { method: "POST", body: { accept } });
+  toast(accept == 1 ? `已采纳，已解封并恢复 ${(d.restored || []).length} 条内容` : "已驳回");
+  loadAppeals();
+}
+
+const INVITE_KIND = { normal: "普通用户", monthly: "月会员（30天）", permanent: "永久会员" };
+const INVITE_CHANNEL = { wx: "微信", dy: "抖音", xhs: "小红书", "": "未区分" };
+function syncInviteChannel() {
+  const el = $("iChannel");
+  if (!el) return;
+  const isB = ($("iGroup") || {}).value === "B";
+  el.disabled = !isB;
+  el.style.opacity = isB ? "" : ".5";
+}
+function channelOf(r) {
+  if (!r) return "";
+  if (r.channel) return r.channel;
+  const m = /^B(WX|DY|XHS)/i.exec(r.code || "");
+  return m ? m[1].toLowerCase() : "";
+}
+async function loadInvites() {
+  syncInviteChannel();
+  const d = await api("/admin/invites");
+  const s = d.summary || {};
+  const cs = d.channelSummary || {};
+  $("iSummary").textContent = `普通 ${s.normal ? s.normal.total : 0}（已用 ${s.normal ? s.normal.used : 0}） · `
+    + `月会员 ${s.monthly ? s.monthly.total : 0}（已用 ${s.monthly ? s.monthly.used : 0}） · `
+    + `永久 ${s.permanent ? s.permanent.total : 0}（已用 ${s.permanent ? s.permanent.used : 0}）`
+    + ` ｜ B 类渠道：微信 ${cs.wx ? cs.wx.total : 0} · 抖音 ${cs.dy ? cs.dy.total : 0} · 小红书 ${cs.xhs ? cs.xhs.total : 0} · 未区分 ${cs[""] ? cs[""].total : 0}`;
+  $("tInvites").innerHTML = "<tr><th>邀请码</th><th>类型</th><th>用户类</th><th>渠道</th><th>次数</th><th>状态</th><th>激活账号</th><th>激活时间</th><th>生成时间</th></tr>"
+    + (d.rows || []).map(r => {
+      const ch = channelOf(r);
+      return `<tr>
+      <td style="font-family:monospace">${escapeHtml(r.code)}</td>
+      <td>${INVITE_KIND[r.kind] || r.kind}</td>
+      <td>${(r.ab_group || (r.code || "").charAt(0) || "B").toUpperCase()}</td>
+      <td>${INVITE_CHANNEL[ch] || ch || "-"}</td>
+      <td>${r.used_count} / ${r.max_uses}</td>
+      <td>${r.disabled ? "已停用" : (r.used_count >= r.max_uses ? "已用完" : (r.used_count > 0 ? "部分使用" : "未使用"))}</td>
+      <td>${escapeHtml(r.activated_by || "-")}${r.activated_nickname ? "（" + escapeHtml(r.activated_nickname) + "）" : ""}</td>
+      <td>${r.activated_at || "-"}</td>
+      <td>${r.created_at || "-"}</td>
+    </tr>`;
+    }).join("");
+}
+async function createInvites() {
+  const kind = $("iKind").value;
+  const count = parseInt($("iCount").value || "1", 10);
+  const maxUses = parseInt($("iUses").value || "1", 10);
+  const group = $("iGroup") ? $("iGroup").value : "B";
+  const channel = group === "B" ? ($("iChannel") ? $("iChannel").value : "wx") : "";
+  const d = await api("/admin/invites/create", { method: "POST", body: { kind, count, max_uses: maxUses, group, channel } });
+  $("iNew").textContent = "本次生成：" + d.codes.join("  ") + "（" + d.group + " 类"
+    + (d.channel ? " · " + INVITE_CHANNEL[d.channel] : "") + "）";
+  toast("已生成 " + d.codes.length + " 个");
+  loadInvites();
+}
+
+async function createXYCodes() {
+  const kind = $("xyKind").value;
+  const phone = ($("xyPhone").value || "").trim();
+  if (!/^\d+$/.test(phone)) { toast("请填写数字串（仅阿拉伯数字）"); return; }
+  const count = parseInt($("xyCount").value || "1", 10);
+  const maxUses = parseInt($("xyUses").value || "1", 10);
+  try {
+    const d = await api("/admin/xy/create", { method: "POST", body: { kind, phone, count, max_uses: maxUses } });
+    $("xyNew").textContent = "本次生成（绑定 " + phone + "）：" + d.codes.join("  ");
+    toast("已生成 " + d.codes.length + " 个 " + kind + " 类验证码");
+    loadXYCodes();
+  } catch (e) { toast("生成失败：" + (e.message || ""), 5000); }
+}
+async function loadXYCodes() {
+  try {
+    const rows = await api("/admin/xy/list");
+    if (!rows.length) { $("tXYCodes").innerHTML = '<tr><td class="muted">暂无海外验证码</td></tr>'; return; }
+    $("tXYCodes").innerHTML = '<tr><th>验证码</th><th>类别</th><th>绑定数字串</th><th>已激活/上限</th><th>激活用户</th><th>状态</th></tr>' +
+      rows.map(r => `<tr><td><code>${escapeHtml(r.code)}</code></td><td>${escapeHtml(r.kind)} 类</td><td>${escapeHtml(r.phone)}</td><td>${r.used_count}/${r.max_uses}</td><td>${escapeHtml(r.nickname || r.activated_by || "—")}</td><td>${r.disabled ? "已停用" : (r.used_count >= r.max_uses ? "已用完" : "可用")}</td></tr>`).join("");
+  } catch (e) { toast("加载海外验证码失败：" + (e.message || ""), 5000); }
+}
+
+// ---------- 用户管理 ----------
+let CURRENT_USER_UID = "";
+async function loadUsers() {
+  const q = encodeURIComponent(($("uSearch").value || "").trim());
+  try {
+    const rows = await api("/admin/users?q=" + q);
+    $("tUsers").innerHTML = "<tr><th>uid</th><th>昵称</th><th>手机号</th><th>邀请码</th><th>兑换码</th><th>地区</th><th>分组</th><th>会员</th><th>金币</th><th>作品数</th><th>词条数</th><th>备注</th><th>状态</th><th>操作</th></tr>"
+      + (rows || []).map(r => `<tr>
+        <td style="font-family:monospace;font-size:11px">${escapeHtml(r.uid)}</td>
+        <td>${escapeHtml(r.nickname || "")}</td>
+        <td>${escapeHtml(r.phone || "—")}</td>
+        <td>${escapeHtml(r.invite_code || "—")}</td>
+        <td>${escapeHtml(r.redeemed_code || "—")}</td>
+        <td>${escapeHtml(r.region || "")}</td>
+        <td>${r.phone ? escapeHtml(r.ab_group || "B") : "-"}</td>
+        <td>${r.member_type ? escapeHtml(r.member_type) : "普通"}</td>
+        <td>${r.coins}</td>
+        <td>${r.works}</td>
+        <td>${r.entries_count}</td>
+        <td><input class="note-inline" data-uid="${escapeHtml(r.uid)}" data-saved="${escapeHtml(r.admin_note || "")}" value="${escapeHtml(r.admin_note || "")}" placeholder="点此加备注" title="${escapeHtml(r.admin_note || "")}" onchange="saveNoteInline(this)" onkeydown="if(event.key==='Enter')this.blur()" style="width:150px;padding:3px 6px;font-size:12px;border:1px solid #d9e0ea;border-radius:6px"></td>
+        <td>${r.muted ? '<span class="tag hidden">已封禁</span>' : "正常"}</td>
+        <td><button class="blue act" onclick="openUser('${escapeHtml(r.uid)}')">查看</button></td>
+      </tr>`).join("");
+  } catch (e) { toast("用户列表加载失败：" + (e.message || ""), 5000); }
+}
+function showUserTab(key) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("on"));
+  ["overview", "funnel", "review", "events", "content", "classify", "notify", "appeals", "comments", "invite", "users", "userDetail", "coinpolicy", "treasury", "task", "feedback", "oplog", "admins"].forEach(v => {
+    const el = $("v-" + v); if (el) el.style.display = v === key ? "" : "none";
+  });
+}
+async function openUser(uid) {
+  CURRENT_USER_UID = uid;
+  try {
+    const d = await api("/admin/users/" + encodeURIComponent(uid) + "/works");
+    const u = d.user || {};
+    $("udTitle").textContent = (u.nickname || "匿名") + " 的作品";
+    const muteInfo = u.muted
+      ? `<span style="color:#c62828">已封禁（${escapeHtml(u.mute_reason || "原因未记录")}${u.muted_at ? " · " + escapeHtml(u.muted_at) : ""}）</span>`
+      : "正常";
+    $("udMeta").innerHTML = "uid: " + escapeHtml(uid) + " · 手机号: " + escapeHtml(u.phone || "—")
+      + " · 邀请码: " + escapeHtml(u.invite_code || "—")
+      + " · 兑换码: " + escapeHtml(u.redeemed_code || "—") + " · " + (u.phone ? (u.ab_group || "B") + " 类" : "-")
+      + " · " + (u.member_type ? escapeHtml(u.member_type) + " 会员" : "普通用户")
+      + " · " + muteInfo + " · " + (u.coins || 0) + " 金币";
+    const ub = $("udUnmuteBtn"); if (ub) ub.style.display = u.muted ? "" : "none";
+    const apLabel = { pending: "待处理", accepted: "已采纳", rejected: "已驳回" };
+    $("tUserWorks").innerHTML = "<tr><th>ID</th><th>类型</th><th>原句/题目</th><th>TA上传的文字</th><th>TA上传的语音</th><th>状态</th><th>举报</th><th>申诉</th><th>点赞</th><th>操作</th></tr>"
+      + (d.works || []).map(w => {
+        const reps = (d.reports || {})[w.id] || [];
+        const aps = (d.appeals || {})[w.id] || [];
+        const repText = reps.length ? reps.map(x => `${x.category || "-"}/${x.reporter || "-"}`).join("、") : "-";
+        const apText = aps.length ? aps.map(x => apLabel[x.status] || x.status).join("、") : "-";
+        const audio = adminAudioHTML(w.audio_url, w.duration);
+        return `<tr><td>${w.id}</td><td>${escapeHtml(w.target_type)}</td>
+          <td style="word-break:break-all;max-width:220px">${escapeHtml(w.zh_ref || "")}</td>
+          <td style="word-break:break-all;max-width:260px">${escapeHtml(w.kk_text || w.zh_text || "-")}</td>
+          <td>${audio}</td><td>${escapeHtml(w.status)}</td>
+          <td>${escapeHtml(repText)}</td><td>${escapeHtml(apText)}</td><td>${w.likes}</td>
+          <td>${w.status === "hidden" ? "已下架" : `<button class="warn act" onclick="hideUserPost('contribution',${w.id})">下架</button>`}</td></tr>`;
+      }).join("");
+    $("tUserPosts").innerHTML = "<tr><th>ID</th><th>类型</th><th>内容</th><th>状态</th><th>举报</th><th>操作</th></tr>"
+      + (d.posts || []).map(p => {
+        const reps = (d.post_reports || {})[p.id] || [];
+        const repText = reps.length ? reps.map(x => `${x.category || "-"}/${x.reporter || "-"}`).join("、") : "-";
+        return `<tr><td>${p.id}</td><td>${escapeHtml(p.kind)}</td><td>${escapeHtml(p.content || "")}</td>
+          <td>${escapeHtml(p.status)}</td><td>${escapeHtml(repText)}</td>
+          <td>${p.status === "hidden" ? "已下架" : `<button class="warn act" onclick="hideUserPost('${escapeHtml(p.kind)}',${p.id})">下架</button>`}</td></tr>`;
+      }).join("");
+    bindAdminAudio($("tUserWorks"));
+    showUserTab("userDetail");
+  } catch (e) { toast("用户详情加载失败：" + (e.message || ""), 5000); }
+}
+function backUsers() { showUserTab("users"); loadUsers(); }
+async function hideUserPost(kind, id) {
+  if (!confirm("确认下架该作品？用户将收到通知。")) return;
+  try {
+    const reason = $("udReason") ? $("udReason").value : "";
+    await api("/admin/user-post/hide", { method: "POST", body: { kind, id, reason } });
+    toast("已下架");
+    openUser(CURRENT_USER_UID);
+  } catch (e) { toast("下架失败：" + (e.message || ""), 5000); }
+}
+async function saveNoteInline(el) {
+  const uid = el.dataset.uid;
+  const note = el.value || "";
+  if (note === (el.dataset.saved || "")) return;
+  try {
+    await api("/admin/users/" + encodeURIComponent(uid) + "/note", { method: "POST", body: { note } });
+    el.dataset.saved = note;
+    el.title = note;
+    toast("备注已保存");
+  } catch (e) { toast("保存备注失败：" + (e.message || ""), 5000); }
+}
+async function muteUser() {
+  if (!CURRENT_USER_UID) return;
+  if (!confirm("确认封禁该用户？封禁后用户点按钮会自动弹申诉窗。")) return;
+  const reason = prompt("封禁原因（可留空）：", "") || "";
+  try {
+    await api("/admin/users/" + encodeURIComponent(CURRENT_USER_UID) + "/mute", { method: "POST", body: { reason } });
+    toast("已封禁");
+    openUser(CURRENT_USER_UID);
+  } catch (e) { toast("封禁失败：" + (e.message || ""), 5000); }
+}
+async function unmuteUser() {
+  if (!CURRENT_USER_UID) return;
+  if (!confirm("确认解除该用户的封禁？")) return;
+  try {
+    await api("/admin/unmute", { method: "POST", body: { uid: CURRENT_USER_UID } });
+    toast("已解除封禁");
+    openUser(CURRENT_USER_UID);
+  } catch (e) { toast("解封失败：" + (e.message || ""), 5000); }
+}
+
+async function loadAdminComments() {
+  const p = new URLSearchParams({ token: TOKEN });
+  const tt = $("cmTargetType").value, tid = $("cmTargetId").value.trim(), st = $("cmStatus").value;
+  if (tt) p.set("target_type", tt);
+  if (tid) p.set("target_id", tid);
+  if (st) p.set("status", st);
+  const rows = await api("/admin/comments?" + p.toString());
+  const statusTag = (s) => `<span class="tag ${s === 'normal' ? 'ok' : s === 'hidden' ? 'hidden' : ''}">${s}</span>`;
+  $("tAdminComments").innerHTML = "<tr><th>ID</th><th>目标</th><th>作者</th><th>内容</th><th>状态</th><th>赞/心碎/举报</th><th>时间</th><th>操作</th></tr>" +
+    rows.map(c => `<tr>
+      <td>${c.id}</td><td>${c.target_type}#${c.target_id}</td>
+      <td>${escapeHtml(c.nickname || c.uid)}</td><td>${escapeHtml(c.text)}</td>
+      <td>${statusTag(c.status)}</td><td>${c.likes}/${c.hearts}/${c.reports}</td>
+      <td>${c.created_at}</td>
+      <td><button class="act blue" onclick="setCommentStatus(${c.id},'normal')">显示</button>
+          <button class="act warn" onclick="setCommentStatus(${c.id},'hidden')">隐藏</button></td>
+    </tr>`).join("");
+}
+async function setCommentStatus(id, status) {
+  await api("/admin/comments/" + id + "/status", { method: "POST", body: { token: TOKEN, status } });
+  toast("已更新：" + status);
+  loadAdminComments();
+}
+async function loadCommentReports() {
+  const rows = await api("/admin/comment-reports?token=" + TOKEN);
+  $("tCommentReports").innerHTML = "<tr><th>举报ID</th><th>评论ID</th><th>内容</th><th>理由</th><th>举报人</th><th>操作</th></tr>" +
+    rows.map(r => `<tr><td>${r.id}</td><td>${r.comment_id}</td><td>${escapeHtml(r.comment_text || "")}</td>
+      <td>${escapeHtml(r.reason)}</td><td>${escapeHtml(r.nickname || r.uid)}</td>
+      <td><button class="act warn" onclick="resolveCommentReport(${r.id},'hide')">保持隐藏</button>
+          <button class="act blue" onclick="resolveCommentReport(${r.id},'restore')">恢复显示</button></td></tr>`).join("");
+}
+async function resolveCommentReport(id, decision) {
+  await api("/admin/comment-reports/" + id + "/resolve", { method: "POST", body: { token: TOKEN, decision } });
+  toast("已处理举报");
+  loadCommentReports();
+  loadAdminComments();
+}
+async function loadFeedbacks() {
+  const rows = await api("/admin/feedbacks?token=" + TOKEN);
+  $("tFeedback").innerHTML = "<tr><th>ID</th><th>时间</th><th>用户</th><th>内容</th><th>图片</th></tr>" +
+    rows.map(r => `<tr><td>${r.id}</td><td>${r.created_at || "-"}</td>
+      <td>${escapeHtml(r.nickname || r.uid || "-")}</td>
+      <td>${escapeHtml(r.text || "")}</td>
+      <td>${r.image_url ? `<a href="${escapeHtml(r.image_url)}" target="_blank">查看</a>` : "-"}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

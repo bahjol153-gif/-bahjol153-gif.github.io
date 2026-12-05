@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="static-api.js"></script>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>chala KZ · 学习 · build1128</title>
+<link rel="stylesheet" href="app.css?v=20261204radarfix1">
+</head>
+<body>
+<header class="header" id="header"></header>
+
+<main class="page">
+  <!-- 轮播海报 -->
+  <div class="poster-wrap">
+    <div class="poster-scroll" id="pscroll">
+      <div class="poster p2">
+        <h2>小提示：只要愿意跟读语音，<br>金币是花不完的~</h2>
+        <p><span class="coin-mini"><svg class="body" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#FFD53E" stroke="#4A2B33" stroke-width="5"/><circle cx="30" cy="30" r="18" fill="none" stroke="#C99A1E" stroke-width="3" stroke-dasharray="5 5"/><path d="M30 19 l3.2 6.8 7.4 1 -5.4 5.2 1.4 7.4 -6.6 -3.6 -6.6 3.6 1.4 -7.4 -5.4 -5.2 7.4 -1z" fill="#FFF3C2" stroke="#C99A1E" stroke-width="2"/></svg></span>日后可以兑换各种道具哦</p>
+      </div>
+      <div class="poster p1">
+        <h2>为哈萨克语学习者设计的<br>社区词典</h2>
+        <p>听真人录音学发音，你的一句补充就是别人的教材</p>
+      </div>
+    </div>
+    <div class="pdots" id="pdots"><span class="pdot on"></span><span class="pdot"></span></div>
+  </div>
+
+  <!-- 一行筛选栏（词/句直选 + 场景 + 状态 + 搜索） -->
+  <div class="fbar" id="fbar">
+    <div class="fpill type-switch" id="typeSwitch">
+      <button data-t="entries">词</button><button data-t="dialogues" class="on">句</button>
+    </div>
+    <button class="fpill" data-f="scene"><span id="fScene">所有场景</span><i>▾</i></button>
+    <button class="fpill" data-f="status"><span id="fStatus">全部帖子</span><i>▾</i></button>
+    <button class="f-search" id="fSearch" title="搜索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+    </button>
+    <div class="search-wrap" id="searchWrap">
+      <input id="searchInput" placeholder="搜索中文（词 / 句都搜）" autocomplete="off">
+      <button id="searchClose">✕</button>
+    </div>
+    <div class="fdrop" id="fdrop"><div id="fopts"></div></div>
+  </div>
+
+  <div id="listBox"><div class="muted">加载中…</div></div>
+</main>
+
+<script src="app.js?v=20261204mobileaudio1"></script>
+<script>
+CHALA.renderHeader(false, true, true);
+CHALA.renderTabbar("study");
+CHALA.hello();
+CHALA.initLoginGuard();
+CHALA.resetVisits();
+
+let SCENES = [];
+const cur = { scene: "", type: "dialogues", status: "", expanded: false };
+const TAB_KEY = "chala_index_tabs";
+try {
+  const saved = JSON.parse(sessionStorage.getItem(TAB_KEY) || "{}");
+  if (saved && typeof saved === "object") {
+    if (saved.type === "entries" || saved.type === "dialogues") cur.type = saved.type;
+    if (typeof saved.scene === "string") cur.scene = saved.scene;
+    if (typeof saved.status === "string") cur.status = saved.status;
+    cur.expanded = !!saved.expanded;
+  }
+} catch (_) {}
+const saveIndexTabs = () => {
+  try { sessionStorage.setItem(TAB_KEY, JSON.stringify(cur)); } catch (_) {}
+};
+const q0 = new URLSearchParams(location.search);
+if (q0.get("scene") !== null) cur.scene = q0.get("scene");
+if (q0.get("status") !== null) cur.status = q0.get("status");
+if (q0.get("t") === "dialogues") cur.type = "dialogues";
+if (q0.get("t") === "entries") cur.type = "entries";
+document.querySelectorAll("#typeSwitch button").forEach((b) => {
+  b.classList.toggle("on", b.dataset.t === cur.type);
+});
+if (q0.get("openAdd") === "1") setTimeout(() => { const b = document.getElementById("tabAdd"); if (b) b.click(); }, 120);
+let searchQuery = "";
+let searchTimer = null;
+let lastRows = [];
+
+// ---------- 轮播海报 ----------
+const pscroll = document.getElementById("pscroll");
+const dots = [...document.querySelectorAll(".pdot")];
+let autoTimer = null;
+function curSlide() { return Math.round(pscroll.scrollLeft / pscroll.clientWidth); }
+function nextPoster() {
+  pscroll.scrollTo({ left: (curSlide() + 1) % 2 * pscroll.clientWidth, behavior: "smooth" });
+}
+function autoReset() { clearInterval(autoTimer); }
+pscroll.addEventListener("scroll", () => {
+  const i = curSlide();
+  dots.forEach((d, j) => d.classList.toggle("on", j === i));
+}, { passive: true });
+dots.forEach((d, j) => {
+  d.onclick = () => { pscroll.scrollTo({ left: j * pscroll.clientWidth, behavior: "smooth" }); autoReset(); };
+});
+
+// ---------- 一行筛选栏 ----------
+const fbar = document.getElementById("fbar");
+const fdrop = document.getElementById("fdrop");
+const fopts = document.getElementById("fopts");
+const OPTION_SETS = {
+  scene: () => [{ v: "", l: "所有场景" },
+    ...SCENES.map((s) => ({ v: String(s.id), l: s.name })),
+    { v: "0", l: "未分类" }],
+  status: () => [{ v: "", l: "全部帖子" }, { v: "wait", l: "急需发音" }, { v: "done", l: "已解决" }],
+};
+function openFilter(key, pill) {
+  const isOpen = fdrop.dataset.for === key && fdrop.classList.contains("show");
+  fbar.querySelectorAll(".fpill").forEach((p) => p.classList.remove("open"));
+  if (isOpen) { fdrop.classList.remove("show"); return; }
+  fdrop.dataset.for = key;
+  const barRect = fbar.getBoundingClientRect();
+  const pillRect = pill.getBoundingClientRect();
+  const statusPill = fbar.querySelector(".fpill[data-f='status']");
+  const card = document.querySelector(".entry-card");
+  const cardRight = card ? card.getBoundingClientRect().right : barRect.right;
+  const dropW = cardRight - statusPill.getBoundingClientRect().left;
+  fdrop.style.left = (pillRect.left - barRect.left) + "px";
+  fdrop.style.width = dropW + "px";
+  fdrop.style.right = "auto";
+  fdrop.classList.add("show");
+  pill.classList.add("open");
+  fopts.innerHTML = OPTION_SETS[key]().map((o) => {
+    const on = String(cur[key]) === o.v;
+    return `<button class="fopt${on ? " on" : ""}" data-v="${o.v}"><span>${CHALA.esc(o.l)}</span><span>${on ? "✓" : ""}</span></button>`;
+  }).join("");
+  fopts.querySelectorAll(".fopt").forEach((b) => {
+    b.onclick = () => {
+      cur[key] = b.dataset.v;
+      cur.expanded = false;
+      saveIndexTabs();
+      updateLabels();
+      fdrop.classList.remove("show");
+      pill.classList.remove("open");
+      loadList();
+    };
+  });
+}
+fbar.querySelectorAll(".fpill[data-f]").forEach((p) => {
+  p.onclick = (e) => { e.stopPropagation(); openFilter(p.dataset.f, p); };
+});
+document.addEventListener("click", (e) => {
+  if (!fbar.contains(e.target)) {
+    fdrop.classList.remove("show");
+    fbar.querySelectorAll(".fpill").forEach((p) => p.classList.remove("open"));
+  }
+});
+function updateLabels() {
+  const sceneL = OPTION_SETS.scene().find((o) => o.v === cur.scene);
+  document.getElementById("fScene").textContent = sceneL ? sceneL.l : "所有场景";
+  const stL = OPTION_SETS.status().find((o) => o.v === cur.status);
+  document.getElementById("fStatus").textContent = stL ? stL.l : "全部帖子";
+  document.getElementById("fScene").closest(".fpill").classList.toggle("active", cur.scene !== "");
+  document.getElementById("fStatus").closest(".fpill").classList.toggle("active", cur.status !== "");
+}
+
+// 词/句直接切换（不展开）
+document.getElementById("typeSwitch").querySelectorAll("button").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll("#typeSwitch button").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    cur.type = b.dataset.t;
+    cur.expanded = false;
+    saveIndexTabs();
+    fdrop.classList.remove("show");
+    fbar.querySelectorAll(".fpill").forEach((x) => x.classList.remove("open"));
+    if (searchQuery) { searchQuery = ""; document.getElementById("searchInput").value = ""; fbar.classList.remove("searching"); }
+    loadList();
+  };
+});
+
+// 搜索：整行变搜索框，词/句都搜
+const searchInput = document.getElementById("searchInput");
+document.getElementById("fSearch").onclick = () => {
+  fbar.classList.add("searching");
+  setTimeout(() => searchInput.focus(), 50);
+};
+document.getElementById("searchClose").onclick = () => {
+  searchInput.value = ""; searchQuery = "";
+  fbar.classList.remove("searching");
+  loadList();
+};
+searchInput.oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQuery = searchInput.value.trim();
+    if (searchQuery) CHALA.track("search", { target_type: "search", detail: searchQuery });
+    loadList();
+  }, 250);
+};
+
+// ---------- 列表 ----------
+// 排序：每轮 2 条有语音 + 1 条无头像我来录(0贡献) + 1 条单头像我来录(仅文字)
+// 无头像的在前，出完后再轮单头像的
+function interleaveRows(rows) {
+  if (rows.length && rows[0].bucket != null) return rows; // 后端已按用户交错
+  const voiced = [], naked = [], one = [];
+  rows.forEach((r) => {
+    const b = r.bucket;
+    if (b === 0 || (b == null && r.hasAudio)) { voiced.push(r); return; }
+    if (b === 1 || (b == null && (r.contributors || []).length === 0)) { naked.push(r); return; }
+    one.push(r);
+  });
+  const out = [];
+  while (voiced.length || naked.length || one.length) {
+    if (voiced.length) out.push(voiced.shift());
+    if (voiced.length) out.push(voiced.shift());
+    if (naked.length) out.push(naked.shift());
+    else if (one.length) out.push(one.shift());
+  }
+  return out;
+}
+let unreadMentions = [], paintSeq = 0;
+async function paintRows(rows) {
+  const seq = ++paintSeq;
+  const box = document.getElementById("listBox");
+  // 用已知状态同步过滤，先把 UI 画出来；网络状态校正放到渲染之后，避免切 tab 时等接口
+  const known = (CHALA._stateCache && CHALA._stateCache.data) || {};
+  const knownMap = cur.type === "entries" ? known.entries : known.dialogues;
+  if (knownMap) rows = rows.filter((r) => r.kind === "alphabet" || (knownMap[String(r.id)] || {}).visible !== false);
+  if (cur.status === "wait") rows = rows.filter((r) => !r.solved);
+  if (cur.status === "done") rows = rows.filter((r) => r.solved);
+  const allCount = rows.length;
+  const topN = ((CHALA._coinCache || {}).policies || {}).rank_top_n || 20;
+  if (!cur.expanded && !searchQuery) {
+    rows = rows.slice(0, topN);
+    rows = interleaveRows(rows);
+  }
+  // 展开后保持后端排好的 2+1+1/分组优先级，只追加更多条目，不再前端重排
+  // @ 我的词条置顶（字母表之后），带红点与评论闪烁定位
+  const unreadByTarget = {};
+  unreadMentions.forEach((m) => {
+    if (m.target_type === (cur.type === "entries" ? "entry" : "dialogue")) {
+      unreadByTarget[m.target_id] = m.contribution_id;
+    }
+  });
+  const pinned = rows.filter((r) => unreadByTarget[r.id]);
+  const rest = rows.filter((r) => !unreadByTarget[r.id]);
+  rows = [...pinned, ...rest];
+  if (cur.type === "entries" && !searchQuery) {
+    rows.unshift({ id: "alphabet", kind: "alphabet", href: "alphabet.html", word: "字母表" });
+  }
+  if (!rows.length) { box.innerHTML = `<div class="muted">没有符合条件的内容，点底栏中间的 + 创建</div>`; return; }
+  const RADAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none"/><path class="r1" d="M10.5 8.5a5 5 0 0 1 0 7"/><path class="r2" d="M14.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  let lastGroup = "";
+  let html = "";
+  rows.forEach((r) => {
+    if (r.kind === "alphabet") {
+      html += `<button type="button" class="card entry-card alphabet-soon" data-alphabet-soon style="width:100%;text-align:left">
+      <div style="min-width:0;flex:1"><div class="entry-word"><span class="word-txt">${CHALA.esc(r.word)}</span></div></div>
+      <span class="listen-btn arrow" title="敬请期待">→</span></button>`;
+      return;
+    }
+    const cmId = unreadByTarget[r.id];
+    const dot = cmId ? `<span class="cm-unread-dot"></span>` : "";
+    const href = cmId ? r.href + (r.href.includes("?") ? "&" : "?") + "cm_flash=" + cmId : r.href;
+    const listenAudio = r.listenAudio || "";
+    const listenCid = r.listenCid || 0;
+    const askBtn = `<span class="listen-btn ask-btn" data-ask="${r.id}" data-kind="${r.kind}">我来录<i class="ask-plus">+</i></span>`;
+    const avatars = (r.contributors || []).slice(0, 3).map((c) => CHALA.avatarFor(c.nickname, 30, c.uid)).join("");
+    const right = `<div class="av-stack">${avatars}${r.hasAudio
+        ? `<button class="listen-btn${r.firstUnlocked ? "" : " listen-locked"}" data-listen="${CHALA.esc(listenAudio)}" data-cid="${listenCid}" data-unlocked="${r.firstUnlocked ? "1" : "0"}" data-href="${CHALA.esc(r.href)}">${RADAR}</button>`
+        : askBtn}</div>`;
+    const cardAsk = (!r.solved && cur.type === "dialogues") ? ` data-ask="${r.id}" data-kind="${r.kind}"` : "";
+    html += `<a class="card entry-card${cmId ? ' cm-pinned' : ''}" data-cmid="${cmId || ''}" data-rid="${r.id}" href="${cmId ? href : r.href}"${cardAsk}>
+      <div style="min-width:0;flex:1">
+        <div class="entry-word"><span class="word-txt">${CHALA.esc(r.word)}</span>${r.solved ? "" : '<span class="help-tag">求解答</span>'}${dot}</div>
+      </div>
+      ${right}
+    </a>`;
+  });
+  if (!searchQuery && !cur.expanded && allCount > topN) {
+    html += `<button class="load-more" id="loadMoreBtn">展开更多（${allCount - topN}个）</button>`;
+  }
+  box.innerHTML = html;
+  // 实时状态校正：只移除已下架/删除/对我隐藏的卡片，不整表重绘，避免切 tab 时闪白
+  if (!searchQuery && rows.length) {
+    const targets = rows.filter((r) => r.kind !== "alphabet")
+      .map((r) => ({ type: r.kind === "entry" ? "entry" : "dialogue", id: r.id }));
+    CHALA.getContentStates(targets, true).then((states) => {
+      if (seq !== paintSeq) return;
+      const map = cur.type === "entries" ? states.entries : states.dialogues;
+      rows.filter((r) => r.kind !== "alphabet" && map[String(r.id)] && map[String(r.id)].visible === false)
+        .forEach((r) => {
+          const el = box.querySelector(`a.entry-card[data-rid="${r.id}"]`);
+          if (el) el.remove();
+        });
+    }).catch(() => {});
+  }
+  // 首屏曝光卡片的详情数据空闲预取，点进详情时直接命中按日缓存
+  rows.filter((r) => r.kind === "entry" || r.kind === "dialogue").slice(0, 8).forEach((r) => {
+    const path = r.kind === "entry"
+      ? `/api/entries/${r.id}?voter=${CHALA.uid || ""}`
+      : `/api/dialogues/${r.id}?voter=${CHALA.uid || ""}`;
+    CHALA.prefetchDaily(path);
+  });
+  const alphaBtn = box.querySelector("[data-alphabet-soon]");
+  if (alphaBtn) alphaBtn.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    CHALA.toast("敬请期待");
+  }, true);
+  const more = document.getElementById("loadMoreBtn");
+  if (more) more.onclick = () => { cur.expanded = true; saveIndexTabs(); paintRows(lastRows); };
+  box.querySelectorAll(".cm-pinned").forEach((el) => {
+    el.addEventListener("click", () => {
+      const cid = el.dataset.cmid;
+      if (cid) CHALA.postForm(`/api/comments/${cid}/read-mention`, {}).catch(() => {});
+    });
+  });
+  box.querySelectorAll("[data-ask]").forEach((el) => {
+    el.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      // 句 tab：点我来录或整个气泡都不弹录音窗，直接进详情页（空帖也可进）
+      if (cur.type === "dialogues") {
+        location.href = "dialogue.html?id=" + el.dataset.ask;
+        return;
+      }
+      openAskUpload(el.dataset.kind, el.dataset.ask);
+    };
+  });
+  box.querySelectorAll("[data-listen]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const href = btn.dataset.href;
+      // 未解锁 / 没有音频引用：都不弹提示，直接进入详情页去解锁
+      const onLocked = () => { if (href) location.href = href; };
+      if (btn.dataset.unlocked !== "1") { onLocked(); return; }
+      if (btn.dataset.listen) CHALA.playAudio(btn.dataset.listen, btn, { silent: true, onLocked });
+      else onLocked();
+    };
+  });
+  // 状态轮询会重绘列表：若当前音频仍在播，把 playing 补回新按钮，别让雷达动画断掉
+  const playingRef = window._chalaAudio && !window._chalaAudio.paused && window._chalaAudio.dataset.chalaRef;
+  if (playingRef) {
+    const live = [...box.querySelectorAll('[data-listen]')]
+      .find((b) => b.dataset.listen === playingRef);
+    if (live) live.classList.add("playing");
+  }
+}
+function loadList() {
+  const box = document.getElementById("listBox");
+  // 未读 @ 提醒：置顶 + 红点（静默加载，失败不影响列表）
+  // 注意：仅当本次列表已 commit 后才重绘，避免用上一次切换的旧数据画出空字卡片
+  let committed = false;
+  CHALA.get("/api/comments/unread-targets").then((rows) => {
+    unreadMentions = rows || [];
+    if (committed && lastRows.length) paintRows(lastRows);
+  }).catch(() => {});
+  const mapEntry = (e) => ({
+    id: e.id, kind: "entry", href: "entry.html?id=" + e.id,
+    word: e.zh_text, scene_name: e.scene_name || "未分类", rank: e.rank_score,
+    solved: (e.kk_count || 0) > 0, hasAudio: (e.kk_audio_count || 0) > 0,
+    contributors: e.contributors || [], bucket: e._bucket, isSeed: e.is_seed_post,
+    firstUnlocked: !!e.firstUnlocked,
+    listenAudio: e.listenAudio || "", listenCid: e.listenCid || 0,
+  });
+  const mapDialogue = (d) => ({
+    id: d.id, kind: "dialogue", href: "dialogue.html?id=" + d.id,
+    word: (d.zh_lines && d.zh_lines[0] && d.zh_lines[0].zh) || d.zh_title,
+    scene_name: d.scene_name || "未分类", rank: d.rank_score,
+    solved: (d.kk_count || 0) > 0, hasAudio: (d.kk_audio_count || 0) > 0,
+    contributors: d.contributors || [], bucket: d._bucket, isSeed: d.is_seed_post,
+    firstUnlocked: !!d.firstUnlocked,
+    listenAudio: d.listenAudio || "", listenCid: d.listenCid || 0,
+  });
+  const onError = (e) => {
+    box.innerHTML = `<div class="muted">加载失败：${CHALA.esc(e.message)}</div>`;
+    CHALA.hideVeil();
+  };
+  const commit = (raw) => {
+    lastRows = searchQuery
+      ? [...raw[0].map(mapEntry), ...raw[1].map(mapDialogue)]
+      : (cur.type === "entries" ? raw.map(mapEntry) : raw.map(mapDialogue));
+    committed = true;
+    paintRows(lastRows);
+    CHALA.hideVeil();
+  };
+  if (searchQuery) {
+    const p = new URLSearchParams({ limit: 50, q: searchQuery });
+    CHALA.dailyGetMany(["/api/entries?" + p, "/api/dialogues?" + p], commit, { onError });
+  } else {
+    const p = new URLSearchParams({ limit: 5000 });
+    if (cur.scene !== "") p.set("scene_id", cur.scene);
+    CHALA.dailyGet(cur.type === "entries" ? "/api/entries?" + p : "/api/dialogues?" + p,
+      commit, { onError });
+  }
+}
+
+// ---------- 我来录：复用统一的录音弹窗 ----------
+function openAskUpload(kind, id) {
+  CHALA.openRecordSheet("我来补哈语录音", async (blob) => {
+    const fields = { uid: CHALA.uid, nickname: CHALA.nickname, region: CHALA.region };
+    fields.duration = Math.round((blob._chalaDuration || 0) * 100) / 100;
+    const path = kind === "entry" ? `/api/entries/${id}/audio` : `/api/dialogues/${id}/lines/0/contributions`;
+    Object.assign(fields, kind === "entry" ? { kind: "kk", kk_text: "" } : { kind: "kk_audio", kk_text: "" });
+    try {
+      const res = await CHALA.postFile(path, fields, "audio", blob);
+      CHALA.track("submit_audio", { target_type: kind, target_id: id });
+      const reward = await CHALA.postForm("/api/coins/reward-upload", {
+        target_type: kind, target_id: id, kind: "audio", cid: res.id || 0, follow: 0,
+      });
+      CHALA.setCoins(reward.coins);
+      const detail = (kind === "entry" ? "entry.html?id=" : "dialogue.html?id=") + id;
+      CHALA.showThanksSheet("submitThanksSheet", () => { location.href = detail; }, { amount: reward.amount });
+    } catch (e) { CHALA.toast("提交失败：" + e.message); }
+  });
+}
+
+CHALA.showVeil("加载中…");
+CHALA.dailyGet("/api/scenes", (s) => {
+  SCENES = s;
+  document.querySelectorAll("#typeSwitch button").forEach((b) => b.classList.toggle("on", b.dataset.t === cur.type));
+  updateLabels();
+});
+CHALA.watchContentStates(
+  () => (lastRows || []).filter((r) => r.kind !== "alphabet")
+    .map((r) => ({ type: r.kind === "entry" ? "entry" : "dialogue", id: r.id })),
+  () => { if (lastRows && lastRows.length) paintRows(lastRows); }
+);
+loadList();
+</script>
+</body>
+</html>

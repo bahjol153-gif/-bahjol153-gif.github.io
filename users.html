@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="static-api.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>用户 · chala KZ · build1128</title>
+<link rel="stylesheet" href="app.css?v=20261204radarfix1">
+<style>
+  .users-wrap { max-width: 760px; margin: 0 auto; padding: 12px 14px 40px; }
+  .users-wrap h1 { font-size: 20px; margin: 10px 0 4px; }
+  .users-wrap .sub { color: #888; font-size: 13px; margin-bottom: 14px; }
+  .users-wrap h2 { font-size: 16px; margin: 22px 0 8px; }
+  .user-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px;
+    border-bottom: 1px solid #eee; }
+  .user-row img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #f2f2f2; }
+  .user-row .nm { font-weight: 600; }
+  .user-row .rg { color: #888; font-size: 12px; }
+  .user-row .st { margin-left: auto; text-align: right; font-size: 12px; color: #666; white-space: nowrap; }
+  .user-row .st b { color: #d40000; font-size: 14px; }
+  .back { display: inline-block; margin: 8px 0; color: #1e88e5; text-decoration: none; }
+  .rank { width: 26px; text-align: center; color: #999; font-weight: 700; }
+  .rank.top { color: #d40000; }
+</style>
+</head>
+<body>
+<header class="header" id="header"></header>
+<main class="page">
+  <div class="users-wrap">
+    <a class="back" href="/">← 回首页</a>
+    <h1>用户</h1>
+    <div class="sub" id="count">加载中…</div>
+
+    <h2>🏆 点赞榜</h2>
+    <div id="boardLikes"></div>
+
+    <h2>🎙️ 语音榜</h2>
+    <div id="boardVoices"></div>
+
+    <h2>👥 全部用户</h2>
+    <div id="userList"></div>
+  </div>
+</main>
+<script>
+(function () {
+  var header = document.getElementById('header');
+  if (header) header.innerHTML = '<a href="/" style="text-decoration:none;color:inherit"><b>chala KZ</b> · 用户</a>';
+
+  function avatarImg(u) {
+    var src = u.avatar ? u.avatar : 'avatars/adventurer-01.svg';
+    return '<img src="' + src + '" alt="" onerror="this.src=\'avatars/adventurer-01.svg\'">';
+  }
+  function row(u, i) {
+    var rank = (i == null) ? '' : '<span class="rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>';
+    return '<div class="user-row">' + rank + avatarImg(u) +
+      '<div><div class="nm">' + escapeHtml(u.nickname || '匿名') + '</div>' +
+      '<div class="rg">' + escapeHtml(u.region || '') + '</div></div>' +
+      '<div class="st"><b>' + (u.total_likes || 0) + '</b> 赞 · ' +
+      (u.voice_count || 0) + ' 语音 · ' + (u.works_count != null ? u.works_count : (u.works || []).length) + ' 作品</div></div>';
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  fetch('/api/users').then(function (r) { return r.json(); }).then(function (users) {
+    users = users || [];
+    document.getElementById('count').textContent = '共 ' + users.length + ' 位用户（2026-12-06 快照）';
+    var byLikes = users.slice().sort(function (a, b) { return (b.total_likes || 0) - (a.total_likes || 0); });
+    var byVoices = users.slice().sort(function (a, b) { return (b.voice_count || 0) - (a.voice_count || 0); });
+    document.getElementById('boardLikes').innerHTML = byLikes.slice(0, 10).map(function (u, i) { return row(u, i); }).join('');
+    document.getElementById('boardVoices').innerHTML = byVoices.slice(0, 10).map(function (u, i) { return row(u, i); }).join('');
+    document.getElementById('userList').innerHTML = byLikes.map(function (u) { return row(u, null); }).join('');
+  }).catch(function () {
+    document.getElementById('count').textContent = '加载失败';
+  });
+})();
+</script>
+</body>
+</html>

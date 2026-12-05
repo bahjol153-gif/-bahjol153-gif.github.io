@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="static-api.js"></script>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我的 · chala KZ · build1128</title>
+<link rel="stylesheet" href="app.css?v=20261204radarfix1">
+</head>
+<body>
+<header class="header" id="header"></header>
+<main class="page">
+  <div class="card profile-card">
+    <button class="profile-gear" id="gearBtn" title="设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.96 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3v-4h.08A1.7 1.7 0 0 0 4.6 8.96a1.7 1.7 0 0 0-.34-1.87l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.04-1.56V3h4v.08A1.7 1.7 0 0 0 15.04 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9v.08A1.7 1.7 0 0 0 20.96 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"/>
+      </svg>
+    </button>
+    <button class="profile-avatar" id="avatarBtn" title="点击更换头像">
+      <span id="avatarBox"></span>
+    </button>
+    <div class="profile-fields">
+      <div class="profile-line"><span class="field-label">昵称</span><input id="nick" maxlength="20" placeholder="最多20字"></div>
+      <div class="profile-line"><span class="field-label">地区</span><button class="region-btn" id="regionBtn">地区 ›</button></div>
+    </div>
+  </div>
+
+  <div class="row" id="statBox" style="margin-bottom:12px">
+    <div class="card" style="text-align:center;flex:1">
+      <div style="font-size:1.4rem;font-weight:800;color:var(--accent)" id="stLikes">-</div>
+      <div class="card-sub">获赞</div>
+    </div>
+    <div class="card" style="text-align:center;flex:1">
+      <div style="font-size:1.4rem;font-weight:800;color:var(--accent)" id="stVoices">-</div>
+      <div class="card-sub">贡献</div>
+    </div>
+    <div class="card" style="text-align:center;flex:1">
+      <button class="stat-coin-btn" id="coinCardBtn">
+        <span class="stat-coin-top"><span id="stPoints">-</span><span id="stCoinIcon"></span></span>
+        <span class="stat-coin-sub">如何获取金币？</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="seg" id="seg">
+    <button data-t="works" class="on"><span id="iconBook"></span><span>作品</span></button>
+    <button data-t="likes"><span id="iconThumb"></span><span>赞过</span></button>
+    <button data-t="favs"><span id="iconStar"></span><span>收藏</span></button>
+    <button data-t="notify"><span id="iconBell"><i class="red-dot" id="bellDot"></i></span><span>通知</span></button>
+  </div>
+  <div id="listBox"><div class="muted">加载中…</div></div>
+  <div class="list-end muted" id="listEnd">— 到底了 —</div>
+</main>
+<script src="app.js?v=20261204mobileaudio1"></script>
+<script>
+CHALA.renderHeader(true, false, true);
+CHALA.hello();
+CHALA.initLoginGuard();
+document.getElementById("stCoinIcon").innerHTML = CHALA.coinSVG({ mini: true });
+document.getElementById("coinCardBtn").onclick = () => CHALA.openCoinGuide("me");
+
+const ICONS = {
+  iconBook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H5z"/><path d="M19 4h-2a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h2z"/></svg>',
+  iconThumb: CHALA.thumbSVG,
+  iconStar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.7l6.2-.9z"/></svg>',
+  iconBell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10 21h4"/></svg>',
+};
+Object.keys(ICONS).forEach((k) => {
+  const el = document.getElementById(k);
+  el.insertAdjacentHTML("afterbegin", ICONS[k]);
+  const svg = el.querySelector("svg");
+  if (svg) svg.setAttribute("width", "20");
+});
+
+const PROVINCES = ["新疆阿勒泰","新疆塔城","新疆伊犁","新疆乌鲁木齐","新疆克拉玛依","新疆昌吉",
+  "新疆吐鲁番","新疆哈密","新疆喀什","新疆石河子","新疆博尔塔拉","新疆和田","新疆阿克苏","新疆克州","新疆巴州",
+  "哈萨克斯坦","北京市","天津市","上海市","重庆市","河北省","山西省","辽宁省","吉林省","黑龙江省",
+  "江苏省","浙江省","安徽省","福建省","江西省","山东省","河南省","湖北省","湖南省","广东省","海南省",
+  "四川省","贵州省","云南省","陕西省","甘肃省","青海省","台湾省","内蒙古自治区","广西壮族自治区","西藏自治区",
+  "宁夏回族自治区","香港特别行政区","澳门特别行政区","其他"];
+const regionBtn = document.getElementById("regionBtn");
+regionBtn.textContent = CHALA.displayRegion(CHALA.region) + " ›";
+regionBtn.onclick = () => {
+  const mask = CHALA.sheet("regionSheet", `
+    <div class="sheet-title">选择地区</div>
+    <div class="region-list">${PROVINCES.map((p) =>
+      `<button class="region-opt${p === CHALA.region ? " on" : ""}" data-p="${p}">${p}<span>${p === CHALA.region ? "✓" : ""}</span></button>`).join("")}</div>
+    <div class="dialog-actions"><button class="btn block" id="regionConfirm">确定</button></div>`);
+  let picked = CHALA.region;
+  mask.querySelectorAll(".region-opt").forEach((b) => {
+    b.onclick = () => {
+      mask.querySelectorAll(".region-opt").forEach((x) => {
+        x.classList.remove("on"); x.querySelector("span").textContent = "";
+      });
+      b.classList.add("on"); b.querySelector("span").textContent = "✓";
+      picked = b.dataset.p;
+    };
+  });
+  mask.querySelector("#regionConfirm").onclick = async () => {
+    await CHALA.submitProfile("", picked);
+    regionBtn.textContent = CHALA.displayRegion(CHALA.region) + " ›";
+    CHALA.closeSheet("regionSheet");
+    CHALA.toast("地区已保存");
+  };
+};
+const nickInput = document.getElementById("nick");
+nickInput.value = CHALA.nickname === "匿名" ? "" : CHALA.nickname;
+
+function drawAvatar() {
+  document.getElementById("avatarBox").innerHTML = CHALA.myAvatarHTML(48);
+}
+drawAvatar();
+document.getElementById("avatarBtn").onclick = () => {
+  CHALA.openAvatarSheet(() => { drawAvatar(); CHALA.toast("头像已更新"); });
+};
+nickInput.onblur = async () => {
+  const v = nickInput.value.trim().slice(0, 20);
+  if (!v) { nickInput.value = CHALA.nickname === "匿名" ? "" : CHALA.nickname; return; }
+  await CHALA.submitProfile(v, "");
+  nickInput.value = CHALA.nickname === "匿名" ? "" : CHALA.nickname;
+  CHALA.toast(CHALA.pendingNickname ? "昵称已提交，审核通过后生效" : "昵称已保存");
+};
+function updateBellDot() {
+  const dot = document.getElementById("bellDot");
+  if (dot) dot.style.display = CHALA.hasUnread() ? "block" : "none";
+}
+updateBellDot();
+
+let tab = "works", ME = null, LIKES = null;
+window.addEventListener("chala:profile", () => {
+  if (document.activeElement !== nickInput) nickInput.value = CHALA.nickname === "匿名" ? "" : CHALA.nickname;
+  const rb = document.getElementById("regionBtn");
+  if (rb) rb.textContent = CHALA.displayRegion(CHALA.region) + " ›";
+});
+const detailHref = (type, id, flash) =>
+  `${type === "entry" ? "entry.html" : "dialogue.html"}?id=${id}${flash ? "&flash=" + flash : ""}&from=me&tab=${tab}`;
+const rowHTML = (title, sub, href) => `<a class="card entry-card" href="${href}">
+  <div><div class="card-title">${CHALA.esc(title)}</div><div class="card-sub">${CHALA.esc(sub)}</div></div>
+  <div class="count-pill">查看 ›</div></a>`;
+
+document.getElementById("gearBtn").onclick = () => {
+  const mask = CHALA.sheet("gearSheet", `
+    <div class="sheet-title">设置</div>
+    <button class="card entry-card" id="gearInvite">
+      <div><div class="card-title">邀请码</div><div class="card-sub">填写已有邀请码</div></div>
+      <div class="count-pill">›</div>
+    </button>
+    <a class="card entry-card" id="gearAgreement" href="agreement.html">
+      <div><div class="card-title">协议与隐私</div><div class="card-sub">用户协议 · 隐私政策 · 数据与内容授权</div></div>
+      <div class="count-pill">›</div>
+    </a>
+    <button class="card entry-card" id="gearFeedback">
+      <div><div class="card-title">反馈</div><div class="card-sub">提交问题或建议，可附图片</div></div>
+      <div class="count-pill">›</div>
+    </button>
+    <button class="card entry-card" id="gearLogout">
+      <div><div class="card-title">退出</div><div class="card-sub">退出登录，返回社区</div></div>
+      <div class="count-pill">›</div>
+    </button>
+    <button class="card entry-card" id="gearUnregister">
+      <div><div class="card-title">注销</div><div class="card-sub">清除本机账号资料</div></div>
+      <div class="count-pill">›</div>
+    </button>`);
+  mask.querySelector("#gearInvite").onclick = () => {
+    const iv = CHALA.sheet("inviteSheet", `
+      <div class="sheet-title">邀请码</div>
+      <div class="field"><label>邀请码</label><input id="ivCode" placeholder="请输入邀请码" autocomplete="off"></div>
+      <div class="row">
+        <button class="btn gray" id="ivCancel">取消</button>
+        <button class="btn" id="ivOk">确定</button>
+      </div>
+    `, { outsideClose: false });
+    iv.querySelector("#ivCancel").onclick = () => CHALA.closeSheet("inviteSheet");
+    iv.querySelector("#ivCode").focus();
+    iv.querySelector("#ivOk").onclick = async () => {
+      const code = iv.querySelector("#ivCode").value.trim();
+      if (!code) { CHALA.toast("请输入邀请码"); return; }
+      try {
+        await CHALA.postForm("/api/invite/redeem", { uid: CHALA.uid, code });
+        CHALA.closeSheet("inviteSheet");
+        CHALA.toast("邀请码已记录");
+      } catch (e) { CHALA.toast("提交失败：" + e.message); }
+    };
+  };
+  mask.querySelector("#gearFeedback").onclick = () => {
+    const f = CHALA.sheet("feedbackSheet", `
+      <div class="sheet-title">反馈</div>
+      <textarea id="fbText" class="big-input" placeholder="说说你的问题或建议"></textarea>
+      <input type="file" id="fbImage" accept="image/*" class="rec-file" style="width:100%;margin-top:10px">
+      <div class="row">
+        <button class="btn gray" id="fbCancel">取消</button>
+        <button class="btn" id="fbOk">提交</button>
+      </div>
+    `, { outsideClose: false });
+    f.querySelector("#fbCancel").onclick = () => CHALA.closeSheet("feedbackSheet");
+    f.querySelector("#fbOk").onclick = async () => {
+      const text = f.querySelector("#fbText").value.trim();
+      const file = f.querySelector("#fbImage").files[0];
+      if (!text && !file) { CHALA.toast("请填写内容或选择图片"); return; }
+      try {
+        await CHALA.postFile("/api/feedback",
+          { uid: CHALA.uid, nickname: CHALA.nickname, text }, "image", file || null);
+        CHALA.closeSheet("feedbackSheet");
+        CHALA.toast("反馈已提交");
+      } catch (e) { CHALA.toast("提交失败：" + e.message); }
+    };
+  };
+  mask.querySelector("#gearLogout").onclick = () => {
+    CHALA.dialog("logoutDialog", "确认退出", "退出后需要重新登录，确认退出吗？", "确认退出", async () => {
+      CHALA.clearDayCache();
+      CHALA.closeSheet("gearSheet");
+      await CHALA.dropLogin();
+    });
+  };
+  mask.querySelector("#gearUnregister").onclick = () => {
+    CHALA.dialog("unregisterDialog", "确认注销", "将清除本机的昵称、地区、头像、收藏与签到记录，且无法恢复。", "确认注销", () => {
+      Object.keys(localStorage).filter((k) => k.indexOf("chala_") === 0).forEach((k) => localStorage.removeItem(k));
+      location.href = "index.html";
+    });
+  };
+};
+
+function loadMe() {
+  CHALA.cachedGet("/api/me?uid=" + CHALA.uid, (m) => {
+    ME = m;
+    document.getElementById("stLikes").textContent = ME.total_likes;
+    document.getElementById("stVoices").textContent = ME.voice_count;
+    document.getElementById("stPoints").textContent = CHALA.coins();
+    if (tab === "works") renderWorks();
+  }, { onError: () => CHALA.toast("加载失败") });
+}
+function renderWorks() {
+  const box = document.getElementById("listBox");
+  const works = (ME && ME.works) || [];
+  if (!works.length) { box.innerHTML = `<div class="muted">还没有作品，去社区点 + 创建</div>`; return; }
+  box.innerHTML = works.map((w) => {
+    const type = w.kind === "entry" || w.target_type === "entry" ? "entry" : "dialogue";
+    const flash = w.kind === "contribution" ? w.id : "";
+    return rowHTML(w.zh_ref || w.zh_text || w.kk_text || "（无文字）",
+      (w.audio_url ? "语音 · " : "文字 · ") + "❤ " + (w.likes || 0),
+      detailHref(type, w.target_id, flash));
+  }).join("");
+  CHALA.applyScriptDir(box);
+}
+function paintLikes() {
+  const box = document.getElementById("listBox");
+  const rows = LIKES || [];
+  if (!rows.length) { box.innerHTML = `<div class="muted">还没赞过任何内容</div>`; return; }
+  box.innerHTML = rows.map((r) => rowHTML(r.zh_ref || r.zh_text || r.kk_text || "（无文字）",
+    `${r.audio_url ? "语音" : "文字"} · ${r.owner}`,
+    detailHref(r.target_type === "entry" ? "entry" : "dialogue", r.target_id, r.c_id))).join("");
+  CHALA.applyScriptDir(box);
+}
+function loadLikes() {
+  CHALA.cachedGet("/api/me/likes?voter=" + CHALA.uid, (rows) => {
+    LIKES = rows;
+    if (tab === "likes") paintLikes();
+  }, { onError: () => {
+    if (tab === "likes") document.getElementById("listBox").innerHTML = `<div class="muted">加载失败</div>`;
+  } });
+}
+function renderLikes() {
+  if (LIKES) { paintLikes(); return; }
+  document.getElementById("listBox").innerHTML = `<div class="muted">加载中…</div>`;
+  loadLikes();
+}
+function renderFavs() {
+  const box = document.getElementById("listBox");
+  const list = CHALA._favCache || [];
+  if (!list.length) { box.innerHTML = `<div class="muted">还没有收藏</div>`; return; }
+  box.innerHTML = list.map((k) => {
+    const key = typeof k === "string" ? k : k.key;
+    const label = typeof k === "string" ? "已收藏的内容" : (k.label || "已收藏的内容");
+    const [kind, id] = key.split(":");
+    const sub = kind === "entry" ? "词语" : kind === "alphabet" ? "字母表" : "句子";
+    const href = kind === "alphabet" ? "alphabet.html"
+      : detailHref(kind, id);
+    return rowHTML(label, sub, href);
+  }).join("");
+}
+function renderNotify() {
+  const box = document.getElementById("listBox");
+  CHALA.get(`/api/notifications?uid=${encodeURIComponent(CHALA.uid)}&nickname=${encodeURIComponent(CHALA.nickname)}`).then((rows) => {
+    const coinRows = (rows || []).filter((r) => r.type === "coin").slice(0, 10);
+    const coinHTML = coinRows.map((r) => `<div class="card entry-card">
+      <div><div class="card-title">${CHALA.esc(r.title || "金币通知")}</div>
+      <div class="card-sub">${CHALA.esc(r.content || "")}　${CHALA.esc(String(r.created_at || "").slice(5, 16))}</div></div>
+    </div>`).join("");
+    box.innerHTML = coinHTML + `<div class="card notify-card" data-promo="1">
+      <div class="promo-poster mini"><b>草原好声音 · 冬日征集</b><span>12.01 — 12.31</span></div>
+      <div class="card-title" style="margin-top:10px">把你的母语讲给更多人听</div>
+      <div class="card-sub">通知 · 宣传活动　<span class="count-pill">查看 ›</span></div>
+    </div>
+    <div class="card notify-card" data-member="1">
+      <div class="promo-poster mini gold"><b>chalaKZ 会员 · 新年礼遇</b><span>专属海报 · 限量礼品</span></div>
+      <div class="card-title" style="margin-top:10px">开通会员，解锁全部海报</div>
+      <div class="card-sub">通知 · 会员活动　<span class="count-pill">查看 ›</span></div>
+    </div>`;
+  const openNotice = (id) => {
+    CHALA.markNotifyRead();
+    updateBellDot();
+    const avatars = document.querySelectorAll(".me-avatar .red-dot");
+    avatars.forEach((d) => d.remove());
+    location.href = "notice.html?id=" + id;
+  };
+  box.querySelector('[data-promo]').onclick = () => openNotice("promo");
+  box.querySelector('[data-member]').onclick = () => openNotice("member");
+  }).catch(() => {});
+}
+document.getElementById("seg").querySelectorAll("button").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll("#seg button").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    tab = b.dataset.t;
+    if (tab === "works") renderWorks();
+    else if (tab === "likes") renderLikes();
+    else if (tab === "favs") renderFavs();
+    else renderNotify();
+  };
+});
+loadMe();
+loadLikes();
+window.addEventListener("chala:userdata", () => {
+  document.getElementById("stPoints").textContent = CHALA.coins();
+  if (tab === "favs") renderFavs();
+});
+window.addEventListener("chala:coins", () => {
+  document.getElementById("stPoints").textContent = CHALA.coins();
+});
+</script>
+<style>
+.profile-card { display:flex; align-items:center; gap:12px; position:relative; padding-right:42px; }
+.profile-gear { position:absolute; right:10px; top:10px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:var(--sub); background:none; border:none; box-shadow:none; padding:0; }
+.profile-gear svg { width:20px; height:20px; display:block; }
+.profile-avatar { width:48px; height:48px; flex-shrink:0; cursor:pointer; background:none; border:none; padding:0; box-shadow:none; }
+.profile-avatar > span { display:block; width:48px; height:48px; }
+.profile-fields { flex:1; min-width:0; }
+.profile-line { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.profile-line:last-child { margin-bottom:0; }
+.field-label { flex:0 0 30px; font-size:.8rem; font-weight:700; color:var(--sub); }
+.sheet .card.entry-card { width:100%; text-align:left; cursor:pointer; }
+.profile-line input, .profile-line .region-btn { flex:1; min-width:0; width:auto; padding:8px 10px; border-radius:10px; border:1px solid var(--input-border); background:rgba(255,255,255,.8); font-size:.9rem; }
+.region-row { display:flex; gap:6px; margin-top:6px; }
+.region-row select { flex:1; min-width:0; padding:7px 8px; border-radius:10px; border:1px solid var(--input-border); background:rgba(255,255,255,.8); font-size:.82rem; }
+.promo-poster { height:120px; border-radius:14px; background:linear-gradient(135deg,#dee9ea,#e9e3ec); color:#394148; padding:18px; display:flex; flex-direction:column; justify-content:space-between; }
+.promo-poster b { font-size:1.15rem; line-height:1.4; }
+.promo-poster span { font-size:.8rem; opacity:.9; }
+.list-end { text-align:center; font-size:.75rem; color:var(--sub); padding:14px 0 4px; }
+</style>
+</body>
+</html>
