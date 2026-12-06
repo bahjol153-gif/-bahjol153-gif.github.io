@@ -4,6 +4,9 @@
    logged-out live site (401 "请先登录", except hello/visitor/events which
    return {ok:true}). */
 (function () {
+  /* 真站模式：后端已接管 /api，直接放行，不装静态拦截器。
+     静态托管上 window.DOSJU_BACKEND 未设置，照常走静态 JSON。 */
+  if (window.DOSJU_BACKEND) return;
   var origFetch = window.fetch.bind(window);
   var cache = {};
 

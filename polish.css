@@ -1,0 +1,133 @@
+/* polish.css — 视觉与交互优化（加法，不改品牌）。
+   原站配色、海报、蓝珠子元素全部保留；只加过渡、动效、反馈与移动端体验。 */
+:root {
+  --polish-ease: cubic-bezier(.22, .9, .3, 1);
+  --polish-accent: #2563eb;
+}
+
+/* 列表卡片入场：淡入上浮，依次错峰 */
+@keyframes polishFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.list-item, .card, .contrib-card, .dialogue-card, .entry-card {
+  animation: polishFadeUp .45s var(--polish-ease) both;
+}
+.list-item:nth-child(2), .card:nth-child(2) { animation-delay: .04s; }
+.list-item:nth-child(3), .card:nth-child(3) { animation-delay: .08s; }
+.list-item:nth-child(4), .card:nth-child(4) { animation-delay: .12s; }
+.list-item:nth-child(5), .card:nth-child(5) { animation-delay: .16s; }
+.list-item:nth-child(n+6), .card:nth-child(n+6) { animation-delay: .2s; }
+
+/* 卡片悬停：轻微上浮 + 阴影（桌面端） */
+@media (hover: hover) {
+  .card:hover, .contrib-card:hover, .dialogue-card:hover, .entry-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, .10);
+    transition: transform .2s var(--polish-ease), box-shadow .2s var(--polish-ease);
+  }
+}
+
+/* 按钮：按压回弹 + 悬停 */
+button, .btn, .vote-btn, .tabbar a {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s var(--polish-ease), background-color .15s, box-shadow .15s;
+}
+button:active, .btn:active, .vote-btn:active { transform: scale(.94); }
+.btn:hover { filter: brightness(1.05); }
+
+/* 点赞：弹出动效 + 飘字 */
+@keyframes polishPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.vote-btn.polish-pop { animation: polishPop .35s var(--polish-ease); }
+.vote-btn.on-like { color: #e11d48; }
+.polish-float-plus {
+  position: fixed; z-index: 9999; pointer-events: none;
+  color: #e11d48; font-weight: 700; font-size: 15px;
+  animation: polishFloatUp .8s ease-out forwards;
+}
+@keyframes polishFloatUp {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-34px); }
+}
+
+/* 骨架屏：加载时占位闪烁 */
+@keyframes polishShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.polish-skeleton {
+  border-radius: 12px; min-height: 76px; margin: 10px 12px;
+  background: linear-gradient(90deg, #eef2f7 25%, #e2e8f0 50%, #eef2f7 75%);
+  background-size: 200% 100%;
+  animation: polishShimmer 1.2s linear infinite;
+}
+
+/* 弹窗/浮层：上滑入场 */
+@keyframes polishSheetUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet, .mask .sheet, .dialog-mask .sheet { animation: polishSheetUp .28s var(--polish-ease) both; }
+
+/* Toast：上滑 + 更醒目 */
+.toast, [class*="toast"] { animation: polishSheetUp .25s var(--polish-ease) both; }
+.toast-err, .polish-toast-err {
+  background: #fef2f2 !important; color: #b91c1c !important;
+  border: 1px solid #fecaca !important;
+}
+
+/* 轮播海报：淡入切换 */
+.poster-wrap img, .poster img { transition: opacity .5s ease; }
+
+/* 顶部筛选栏：滚动时加阴影 */
+.polish-scrolled {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .10) !important;
+}
+
+/* 空状态：居中友好文案 */
+.polish-empty {
+  text-align: center; color: #64748b; padding: 44px 20px; font-size: 15px;
+  animation: polishFadeUp .4s var(--polish-ease) both;
+}
+.polish-empty .polish-empty-emoji { font-size: 34px; display: block; margin-bottom: 10px; }
+
+/* 回到顶部按钮 */
+.polish-top-btn {
+  position: fixed; right: 16px; bottom: 84px; z-index: 900;
+  width: 44px; height: 44px; border-radius: 50%; border: none;
+  background: #fff; color: #334155; font-size: 18px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .18);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity .25s, transform .25s var(--polish-ease);
+}
+.polish-top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+/* 真站登录弹窗 */
+.real-auth-sheet { padding: 18px; }
+.real-auth-tabs { display: flex; gap: 8px; margin: 12px 0; }
+.real-auth-tabs button {
+  flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid #e2e8f0;
+  background: #f8fafc; font-size: 15px; color: #475569;
+}
+.real-auth-tabs button.active { background: var(--polish-accent); color: #fff; border-color: var(--polish-accent); }
+.real-auth-input {
+  width: 100%; box-sizing: border-box; padding: 11px 12px; margin-bottom: 10px;
+  border: 1px solid #e2e8f0; border-radius: 10px; font-size: 15px; outline: none;
+}
+.real-auth-input:focus { border-color: var(--polish-accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.real-auth-err { color: #dc2626; font-size: 13px; min-height: 18px; margin-bottom: 4px; }
+
+/* 键盘焦点可见 */
+:focus-visible { outline: 2px solid var(--polish-accent); outline-offset: 2px; }
+
+/* 移动端安全区 */
+.tabbar, .bottom-bar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* 减少动态偏好：关掉动效 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
